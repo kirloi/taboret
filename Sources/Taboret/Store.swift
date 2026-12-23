@@ -15,7 +15,10 @@ final class Store {
     var openDrawer: Drawer? = .colour
     var openSet: ColourSet?
     var chosen: Colour?
-    var showsContrast = false
+    /// What takes the place of the palettes in the colour drawer.
+    var tool: ColourTool?
+    /// The colour on the board.
+    var board = HSL(Colour(hex: "FB542B")!)
     /// Whether the cabinet's window stays above other apps.
     var floats = UserDefaults.standard.bool(forKey: "floats") {
         didSet {
@@ -35,6 +38,8 @@ final class Store {
 
     /// The app that was in front before Taboret, which decides the smart format.
     private(set) var otherApp: String?
+    /// Its process, whose window the window drawer moves.
+    private(set) var otherPID: pid_t?
     private let file = URL.applicationSupportDirectory.appending(path: "Taboret/library.json")
     private var sampler: NSColorSampler?
 
@@ -60,7 +65,9 @@ final class Store {
         let several = HotKey.register(keyCode: kVK_ANSI_O, modifiers: modifiers) { Store.shared.pick(several: true) }
         let history = HotKey.register(keyCode: kVK_ANSI_V, modifiers: modifiers) { Store.shared.summonClipboard() }
         ClipStore.shared.watch()
-        if !one || !several || !history {
+        WindowManager.shared.update()
+        MouseStore.shared.update()
+        if one == nil || several == nil || history == nil {
             problem = "Another app already uses ⌃⌥⌘P, ⌃⌥⌘O or ⌃⌥⌘V. Change it there, then open Taboret again."
         }
     }
@@ -83,6 +90,7 @@ final class Store {
     private func note(_ app: NSRunningApplication?) {
         guard let id = app?.bundleIdentifier, app?.processIdentifier != ProcessInfo.processInfo.processIdentifier else { return }
         otherApp = id
+        otherPID = app?.processIdentifier
         // Left without choosing: the next clip clicked is an ordinary one.
         summoned = false
     }
@@ -90,6 +98,18 @@ final class Store {
     private func save() {
         do { try library.save(to: file) }
         catch { problem = "Your palettes couldn't be saved: \(error.localizedDescription)" }
+    }
+
+    /// Shows a tool, or the palettes again when it is already in view.
+    func toggle(_ wanted: ColourTool) {
+        tool = tool == wanted && openDrawer == .colour ? nil : wanted
+        openDrawer = .colour
+    }
+
+    func showOnBoard(_ colour: Colour) {
+        board = HSL(colour, keeping: board)
+        tool = .board
+        openDrawer = .colour
     }
 
     // MARK: Picking and copying
@@ -115,9 +135,12 @@ final class Store {
     }
 
     func copy(_ colour: Colour, as format: ColourFormat? = nil) {
-        let format = format ?? library.format(forApp: otherApp)
+        copy((format ?? library.format(forApp: otherApp)).string(for: colour))
+    }
+
+    func copy(_ text: String) {
         NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(format.string(for: colour), forType: .string)
+        NSPasteboard.general.setString(text, forType: .string)
     }
 
     // MARK: Palettes
@@ -125,7 +148,7 @@ final class Store {
     /// Unfolds a palette or the history, with its first colour chosen.
     func open(_ set: ColourSet?) {
         openDrawer = .colour
-        showsContrast = false
+        tool = nil
         openSet = set
         chosen = switch set {
         case .history: library.history.first
@@ -184,13 +207,40 @@ final class Store {
         let panel = NSOpenPanel()
         panel.allowsMultipleSelection = true
         panel.allowedContentTypes = PaletteFile.allCases.compactMap { UTType(filenameExtension: $0.rawValue) }
-        guard panel.runModal() == .OK else { return }
+        if panel.runModal() == .OK { addPalettes(from: panel.urls) }
+    }
+
+    func choosePicture() {
+        NSApp.activate()
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = true
+        panel.allowedContentTypes = [.image]
+        if panel.runModal() == .OK { addPalettes(from: panel.urls) }
+    }
+
+    /// Palette files are read; pictures give their main colours.
+    func addPalettes(from urls: [URL]) {
         var failed: [String] = []
-        for url in panel.urls {
-            do { addPalette(try PaletteFile.read(url)) }
-            catch { failed.append("\(url.lastPathComponent): \(error.localizedDescription)") }
+        for url in urls {
+            do {
+                if UTType(filenameExtension: url.pathExtension)?.conforms(to: .image) == true {
+                    if !addPalette(picture: url, name: url.deletingPathExtension().lastPathComponent) {
+                        failed.append("\(url.lastPathComponent): the picture can’t be read.")
+                    }
+                } else {
+                    addPalette(try PaletteFile.read(url))
+                }
+            } catch { failed.append("\(url.lastPathComponent): \(error.localizedDescription)") }
         }
         if !failed.isEmpty { problem = failed.joined(separator: "\n") }
+    }
+
+    @discardableResult
+    func addPalette(picture url: URL, name: String) -> Bool {
+        // A small copy is enough for its colours, and quick even for a huge photo.
+        guard let small = Picture.load(url, side: 256), let colours = ImagePalette.colours(of: small, count: 8), !colours.isEmpty else { return false }
+        addPalette(Palette(name: name, swatches: colours.map { Swatch(name: ColourNames.name(for: $0), colour: $0) }))
+        return true
     }
 
     func export(_ palette: Palette, as kind: PaletteFile) {

@@ -1,7 +1,8 @@
 #!/bin/bash
 # Builds dist/Taboret.app for Apple silicon.
-# Set SIGN_IDENTITY to sign with a certificate; without it the app gets an ad-hoc
-# signature, good for this Mac.
+# Signs with the certificate named in SIGN_IDENTITY, or with one called "Taboret Signing"
+# if this Mac has it. Without either the signature is ad-hoc: the app runs, but macOS
+# forgets its permissions at every build. docs/TECHNICAL.md says how to make one.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 VERSION="$(cat VERSION)"
@@ -15,7 +16,7 @@ mkdir -p "$CONTENTS/MacOS" "$CONTENTS/Resources"
 cp "$(swift build -c release --arch arm64 --show-bin-path)/Taboret" "$CONTENTS/MacOS/Taboret"
 # Debug entries hold the paths of the machine it was built on, user name included.
 strip -S -x "$CONTENTS/MacOS/Taboret"
-cp LICENSE "$CONTENTS/Resources/LICENSE"
+cp LICENSE assets/Taboret.icns assets/menubar.svg "$CONTENTS/Resources/"
 
 cat > "$CONTENTS/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -24,6 +25,7 @@ cat > "$CONTENTS/Info.plist" <<PLIST
   <key>CFBundleName</key><string>Taboret</string>
   <key>CFBundleIdentifier</key><string>io.github.kirloi.taboret</string>
   <key>CFBundleExecutable</key><string>Taboret</string>
+  <key>CFBundleIconFile</key><string>Taboret</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>CFBundleVersion</key><string>$BUILD</string>
@@ -31,10 +33,14 @@ cat > "$CONTENTS/Info.plist" <<PLIST
   <key>LSApplicationCategoryType</key><string>public.app-category.graphics-design</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>LSUIElement</key><true/>
+  <key>NSAudioCaptureUsageDescription</key><string>To change the volume of one app, Taboret plays its sound back at the level you choose. Nothing is recorded.</string>
   <key>NSHumanReadableCopyright</key><string>GPL-3.0</string>
 </dict></plist>
 PLIST
 
+if [ -z "${SIGN_IDENTITY:-}" ] && security find-identity -p codesigning | grep -q '"Taboret Signing"'; then
+  SIGN_IDENTITY="Taboret Signing"
+fi
 codesign --force --options runtime --sign "${SIGN_IDENTITY:--}" "$APP"
 codesign --verify --deep --strict "$APP"
 if grep -rlaE "/Users/[A-Za-z0-9._-]+/" "$APP"; then

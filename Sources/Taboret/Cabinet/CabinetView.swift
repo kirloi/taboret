@@ -2,12 +2,9 @@ import SwiftUI
 
 enum Drawer: String, CaseIterable {
     case colour = "Colour", clipboard = "Clipboard", windows = "Windows", files = "Files", sound = "Sound"
-
-    /// The others are drawn closed until they are built.
-    var isReady: Bool { self == .colour || self == .clipboard }
 }
 
-/// The whole app: a header and one drawer per tool, one open at a time.
+/// The whole app: quick colour tools, one drawer per tool with one open at a time, and the app's own buttons.
 struct CabinetView: View {
     @Environment(Store.self) private var store
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -15,7 +12,7 @@ struct CabinetView: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            header
+            quickTools
             if let problem = store.problem { banner(problem) }
             ForEach(Drawer.allCases, id: \.self) { drawer in
                 DrawerView(drawer: drawer, isOpen: store.openDrawer == drawer) {
@@ -24,39 +21,59 @@ struct CabinetView: View {
                     }
                 }
             }
+            footer
         }
         .padding(12)
         .frame(width: 380)
         .tint(Brand.ink)
     }
 
-    private var header: some View {
-        HStack(spacing: 4) {
-            Text("Taboret").font(.title3.bold()).padding(.leading, 6)
-            Spacer()
+    private var quickTools: some View {
+        HStack(spacing: 22) {
             IconButton(title: "Pick a colour (⌃⌥⌘P)", symbol: "eyedropper") { store.pick() }
-            IconButton(title: "Contrast", symbol: "circle.lefthalf.filled", isOn: store.showsContrast && store.openDrawer == .colour) {
-                store.showsContrast = !(store.showsContrast && store.openDrawer == .colour)
-                store.openDrawer = .colour
+            IconButton(title: "Contrast", symbol: "circle.lefthalf.filled", isOn: isShowing(.contrast)) { store.toggle(.contrast) }
+            IconMenu(title: "Add a palette", symbol: "plus") {
+                Button("New Palette") { store.addPalette() }
+                Button("From a Picture…") { store.choosePicture() }
+                Button("Import…") { store.importPalettes() }
             }
+            Button { store.toggle(.board) } label: {
+                Circle().fill(AngularGradient(colors: [.red, .yellow, .green, .cyan, .blue, .purple, .red], center: .center))
+                    .frame(width: 18, height: 18)
+                    .padding(8)
+                    .overlay { if isShowing(.board) { Circle().strokeBorder(Brand.ink, lineWidth: 2) } }
+                    .contentShape(.circle)
+            }
+            .buttonStyle(.plain)
+            .help("Colour board")
+            .accessibilityLabel("Colour board")
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func isShowing(_ tool: ColourTool) -> Bool { store.tool == tool && store.openDrawer == .colour }
+
+    private var footer: some View {
+        HStack {
+            IconButton(title: "Settings", symbol: "gearshape") { Windows.showSettings() }
+            Spacer()
+            IconMenu(title: "Go to a palette", symbol: "paintpalette") {
+                Button("History") { store.open(.history) }
+                Divider()
+                ForEach(store.library.palettes) { palette in
+                    Button(palette.name.isEmpty ? "Untitled" : palette.name) { store.open(.palette(palette.id)) }
+                }
+            }
+            Spacer()
             if isWindow {
                 IconButton(title: "Keep on top of other windows", symbol: "pin", isOn: store.floats) { store.floats.toggle() }
             } else {
                 IconButton(title: "Open as a window", symbol: "macwindow") { Windows.showCabinet() }
             }
-            Menu {
-                Button("Settings…") { Windows.showSettings() }
-                Divider()
-                Button("Quit Taboret") { NSApp.terminate(nil) }
-            } label: {
-                Image(systemName: "slider.horizontal.3").font(.system(size: 15))
-            }
-            .menuStyle(.button)
-            .buttonStyle(.plain)
-            .menuIndicator(.hidden)
-            .frame(width: 34)
-            .accessibilityLabel("More")
+            Spacer()
+            IconButton(title: "Quit Taboret", symbol: "power") { NSApp.terminate(nil) }
         }
+        .padding(.horizontal, 6)
     }
 
     // Shown in the panel: an alert would close the menu bar window under it.
@@ -88,7 +105,7 @@ private struct DrawerView: View {
                     HStack {
                         Text(drawer.rawValue)
                             .font(.body.bold())
-                            .foregroundStyle(isOpen ? Brand.red : drawer.isReady ? Brand.ink : .secondary)
+                            .foregroundStyle(isOpen ? Brand.red : Brand.ink)
                         Spacer()
                         if !isOpen { preview }
                     }
@@ -99,10 +116,8 @@ private struct DrawerView: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            // Not .disabled, which would dim the whole front on top of its grey text.
-            .allowsHitTesting(drawer.isReady)
-            .onHover { hovers = $0 && drawer.isReady }
-            .accessibilityValue(drawer.isReady ? (isOpen ? "Open" : "Closed") : "Not available yet")
+            .onHover { hovers = $0 }
+            .accessibilityValue(isOpen ? "Open" : "Closed")
             // Over the button, not inside it: a menu inside a button can't be clicked.
             .overlay(alignment: .bottomTrailing) {
                 if isOpen { accessory.padding(.trailing, 14).padding(.bottom, 9) }
@@ -110,10 +125,16 @@ private struct DrawerView: View {
 
             if isOpen {
                 Group {
-                    if drawer == .clipboard { ClipboardDrawer() } else { ColourDrawer() }
+                    switch drawer {
+                    case .colour: ColourDrawer()
+                    case .clipboard: ClipboardDrawer()
+                    case .windows: WindowsDrawer()
+                    case .files: FilesDrawer()
+                    case .sound: SoundDrawer()
+                    }
                 }
-                    .frame(height: 450)
-                    .transition(.opacity)
+                .frame(height: 450)
+                .transition(.opacity)
             }
         }
         .background(Brand.card, in: .rect(cornerRadius: 14))
@@ -123,7 +144,7 @@ private struct DrawerView: View {
     @ViewBuilder private var accessory: some View {
         if drawer == .colour {
             FormatMenu().frame(width: 150).controlSize(.small)
-        } else if ClipStore.shared.isOn {
+        } else if drawer == .clipboard, ClipStore.shared.isOn {
             if clearing {
                 HStack {
                     Text("Clear all but pinned?").font(.caption)
@@ -139,17 +160,24 @@ private struct DrawerView: View {
     }
 
     @ViewBuilder private var preview: some View {
-        if !drawer.isReady {
-            Text("Soon").font(.caption).foregroundStyle(.secondary)
-        } else if drawer == .clipboard {
-            let latest = ClipStore.shared.history.clips.first
-            Text(ClipStore.shared.isOn ? latest.map { String($0.text.prefix(60)) } ?? "Nothing yet" : "Off")
-                .font(.caption).foregroundStyle(.secondary).lineLimit(1).frame(maxWidth: 200, alignment: .trailing)
-        } else {
+        switch drawer {
+        case .colour:
             let latest = store.library.palettes.first { $0.id == store.library.activePalette } ?? store.library.palettes.last
             Strip(colours: latest?.swatches.map(\.colour) ?? Array(store.library.history.prefix(8)), height: 20)
                 .frame(width: 150)
                 .allowsHitTesting(false)
+        case .clipboard:
+            let latest = ClipStore.shared.history.clips.first
+            note(ClipStore.shared.isOn ? latest.map { String($0.text.prefix(60)) } ?? "Nothing yet" : "Off")
+        case .windows: note(WindowManager.shared.isOn ? "On" : "Off")
+        case .files:
+            let count = RenameStore.shared.files.count
+            note(count == 0 ? "Rename" : count == 1 ? "1 file" : "\(count) files")
+        case .sound: note(SoundStore.shared.isMuted ? "Muted" : SoundStore.shared.volume.map { "\(Int(($0 * 100).rounded()))%" } ?? "")
         }
+    }
+
+    private func note(_ text: String) -> some View {
+        Text(text).font(.caption).foregroundStyle(.secondary).lineLimit(1).frame(maxWidth: 200, alignment: .trailing)
     }
 }

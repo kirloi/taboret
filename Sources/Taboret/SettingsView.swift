@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 /// The settings, drawn like the cabinet: tabs on top, white cards below.
 struct SettingsView: View {
     private enum Page: String, CaseIterable {
-        case general = "General", formats = "Formats", apps = "Smart Formats", clipboard = "Clipboard"
+        case general = "General", formats = "Formats", apps = "Smart Formats", clipboard = "Clipboard", mouse = "Mouse"
 
         var symbol: String {
             switch self {
@@ -13,6 +13,7 @@ struct SettingsView: View {
             case .formats: "number"
             case .apps: "app.badge"
             case .clipboard: "list.clipboard"
+            case .mouse: "computermouse"
             }
         }
     }
@@ -24,7 +25,7 @@ struct SettingsView: View {
             Text("Settings").font(.title3.bold()).padding(.leading, 6)
             HStack(spacing: 5) {
                 ForEach(Page.allCases, id: \.self) { item in
-                    Tile(title: item.rawValue, symbol: item.symbol, isOn: page == item) { page = item }
+                    PageTab(title: item.rawValue, symbol: item.symbol, isOn: page == item) { page = item }
                 }
             }
             .padding(5)
@@ -34,11 +35,70 @@ struct SettingsView: View {
             case .formats: FormatSettings()
             case .apps: AppFormatSettings()
             case .clipboard: ClipboardSettings()
+            case .mouse: MouseSettings()
             }
         }
         .padding(12)
         .frame(width: 520)
         .tint(Brand.ink)
+    }
+}
+
+/// A tab with its icon above its name, so five fit in a row.
+private struct PageTab: View {
+    let title: String, symbol: String, isOn: Bool
+    let action: () -> Void
+    @State private var hovers = false
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 4) {
+                Image(systemName: symbol).font(.system(size: 16)).frame(height: 18)
+                Text(title).font(.caption.weight(isOn ? .semibold : .regular)).lineLimit(1)
+            }
+            .foregroundStyle(isOn ? Brand.onInk : Brand.ink)
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .background(isOn ? Brand.ink : hovers ? Brand.tileHover : .clear, in: .rect(cornerRadius: 8))
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .onHover { hovers = $0 }
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}
+
+private struct MouseSettings: View {
+    private let mouse = MouseStore.shared
+
+    var body: some View {
+        Card(title: "Smooth scrolling", symbol: "computermouse") {
+            HStack(spacing: 5) {
+                Tile(title: "Off", isOn: !mouse.isOn) { mouse.isOn = false }
+                Tile(title: "On", isOn: mouse.isOn) { mouse.isOn = true }
+            }
+            Text("For a mouse with a wheel. Trackpads and the Magic Mouse are already smooth, and are left alone. With ⌘ or ⌃ held the wheel zooms as usual.")
+                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            if mouse.isOn {
+                if !Accessibility.shared.isGranted { AccessNote() }
+                RivalNote(names: Rivals.open(Rivals.mouse), job: "the wheel")
+            }
+        }
+        Card(title: "Feel", symbol: "slider.horizontal.3") {
+            row("Distance", "Short", "Long", Binding(get: { mouse.speed }, set: { mouse.speed = $0 }), 1...5)
+            row("Glide", "Crisp", "Soft", Binding(get: { mouse.glide }, set: { mouse.glide = $0 }), 0.04...0.3)
+            SwitchRow(title: "Turn the wheel’s direction around, for the mouse only",
+                      isOn: Binding(get: { mouse.reversed }, set: { mouse.reversed = $0 }))
+        }
+        .disabled(!mouse.isOn)
+    }
+
+    private func row(_ name: String, _ low: String, _ high: String, _ value: Binding<Double>, _ range: ClosedRange<Double>) -> some View {
+        HStack {
+            Text(name).frame(width: 70, alignment: .leading)
+            Text(low).font(.caption).foregroundStyle(.secondary)
+            Slider(value: value, in: range).accessibilityLabel(name)
+            Text(high).font(.caption).foregroundStyle(.secondary)
+        }
     }
 }
 
@@ -61,7 +121,7 @@ private struct GeneralSettings: View {
             shortcut("Clipboard history", "⌃⌥⌘V")
         }
         Card(title: "Privacy", symbol: "lock.shield") {
-            Text("No network. Taboret never sees your screen: macOS draws the loupe and hands over only the colour you choose. The clipboard is read only while its history is on.")
+            Text("No network. Taboret never sees your screen: macOS draws the loupe and hands over only the colour you choose. The clipboard is read only while its history is on. Moving windows, smoothing the wheel and lowering an app’s sound each start only when you turn them on.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

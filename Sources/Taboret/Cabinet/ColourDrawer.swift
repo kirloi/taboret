@@ -7,14 +7,24 @@ enum ColourSet: Hashable {
     case palette(Palette.ID)
 }
 
+enum ColourTool { case contrast, board }
+
 struct ColourDrawer: View {
     @Environment(Store.self) private var store
 
     var body: some View {
+        content.dropDestination(for: URL.self) { urls, _ in
+            store.addPalettes(from: urls)
+            return true
+        }
+    }
+
+    private var content: some View {
         ScrollView {
-            if store.showsContrast {
-                ContrastView()
-            } else {
+            switch store.tool {
+            case .contrast: ContrastView()
+            case .board: BoardView()
+            case nil:
                 VStack(spacing: 4) {
                     SetRow(set: .history, title: "History", colours: Array(store.library.history.prefix(24)))
                     ForEach(store.library.palettes) { palette in
@@ -125,8 +135,9 @@ private struct Unfolded: View {
     }
 
     @ViewBuilder private func menu(_ swatch: Swatch) -> some View {
-        Button("Use as Text in Contrast") { store.text = swatch.colour; store.showsContrast = true }
-        Button("Use as Background in Contrast") { store.background = swatch.colour; store.showsContrast = true }
+        Button("Open on the Board") { store.showOnBoard(swatch.colour) }
+        Button("Use as Text in Contrast") { store.text = swatch.colour; store.tool = .contrast }
+        Button("Use as Background in Contrast") { store.background = swatch.colour; store.tool = .contrast }
         Menu("Add to Palette") {
             ForEach(store.library.palettes.filter { !$0.isLocked }) { other in
                 Button(other.name) { store.add(swatch.colour, to: other.id) }

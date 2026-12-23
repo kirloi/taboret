@@ -1,3 +1,5 @@
+<img src="assets/logo.svg" width="96" alt="">
+
 # Taboret
 
 A small macOS app for designers: colour first, and the everyday tools in the same drawer.
@@ -6,15 +8,19 @@ A small macOS app for designers: colour first, and the everyday tools in the sam
 
 ## What it does now
 
-One panel in the menu bar, or as a window, with a drawer for each tool. Colour and
-Clipboard are ready; the others are on their way.
+One panel in the menu bar, or as a window, with a drawer for each tool.
+
+### Colour
 
 - Pick any colour on the screen, one or several in a row, from anywhere.
 - History and palettes.
 - Import and export: ASE, macOS colour lists, GIMP, JSON, CSS and SCSS.
 - Copy as hex, rgb, hsl, oklch, SwiftUI, AppKit or your own format.
 - Smart formats: a different format for each app you are working in.
-- WCAG contrast check, with a fix that keeps your hue.
+- A colour board with hue, saturation and lightness sliders, and shades from 50 to 900.
+- A palette from any picture: choose it, or drop it on the drawer.
+- WCAG contrast check, with a fix that keeps your hue, and how the pair looks with colour
+  blindness.
 
 | Shortcut | What it does |
 |---|---|
@@ -22,11 +28,30 @@ Clipboard are ready; the others are on their way.
 | ⌃⌥⌘O | Pick several, until Esc |
 | ⌃⌥⌘V | Clipboard history |
 
-## Clipboard
+### Clipboard
 
 Off until you turn it on. Keeps text, links, colours, images and files, 10 to 100 of
 them; pinned ones are never removed. Search, filter by type, and copy with or without
-formatting.
+formatting. Space shows an image or a text in full.
+
+### Windows
+
+Off until you turn it on. Halves, quarters, thirds, maximise and centre, with ⌃⌥ and a key,
+by a click, or by dragging a window to an edge of the screen. Optional gaps.
+
+### Files
+
+Rename many files at once: find and replace, numbers, dates, letter case. Every new name is
+shown first, nothing is ever overwritten, and the last rename can be undone.
+
+### Sound
+
+The output, its volume, and a volume for each app that is playing.
+
+### Mouse
+
+In Settings, off until you turn it on. Smooth scrolling for a mouse with a wheel; trackpads
+are left alone.
 
 ## Privacy
 
@@ -35,6 +60,12 @@ No network, no tracking, no screen recording.
 - **Colours** are picked with the macOS loupe, so Taboret never sees your screen.
 - **The clipboard** is read only while its history is on. macOS may ask you to allow it.
   What password managers mark as secret is never kept, and you can exclude apps.
+- **Accessibility** is asked for only if you turn on Windows or smooth scrolling. It is used
+  to move windows and to read the wheel, never the keyboard.
+- **System audio** is asked for only if you lower an app’s volume. macOS then sends that
+  app’s sound through Taboret, which plays it back quieter and keeps none of it. The purple
+  dot is macOS saying so. At 100% the app is left alone.
+- Take any of these back in System Settings, Privacy & Security.
 - Everything stays in `~/Library/Application Support/Taboret`. The clipboard history is
   readable only by your user, but it isn't encrypted.
 

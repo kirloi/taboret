@@ -33,8 +33,30 @@ struct ContrastView: View {
                 row("Body text (AAA)", .aaa, ratio)
             }
             .font(.callout)
+            vision
         }
-        .padding(16)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+    }
+
+    /// The same pair as people with each kind of colour blindness see it.
+    private var vision: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text("How others see it").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            HStack(spacing: 5) {
+                ForEach(ColourVision.allCases.filter { $0 != .normal }, id: \.self) { kind in
+                    let text = kind.see(store.text), background = kind.see(store.background)
+                    VStack(spacing: 3) {
+                        Text("Aa").font(.title3.bold()).foregroundStyle(Color(text))
+                            .frame(maxWidth: .infinity, minHeight: 38)
+                            .background(Color(background), in: .rect(cornerRadius: 8))
+                            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.separator))
+                        Text(kind.rawValue).font(.system(size: 9)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
+                    }
+                    .help(String(format: "%.2f : 1", (Contrast.ratio(text, background) * 100).rounded(.down) / 100))
+                }
+            }
+        }
     }
 
     private func row(_ title: String, _ level: Contrast.Level, _ ratio: Double) -> some View {
@@ -60,17 +82,16 @@ private struct ColourInput: View {
     @State private var typed = ""
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 4) {
             RoundedRectangle(cornerRadius: 6).fill(Color(colour)).strokeBorder(.separator).frame(width: 28, height: 28)
             TextField(label, text: $typed)
-                .frame(width: 80)
-                .font(.body.monospaced())
+                .font(.callout.monospaced())
+                .fieldBox()
                 .onSubmit {
                     if let new = Colour(hex: typed) { colour = new } else { typed = "#" + colour.hex }
                 }
                 .accessibilityLabel("\(label) colour")
-            Button("Pick \(label)", systemImage: "eyedropper") { store.pick { colour = $0 } }
-                .labelStyle(.iconOnly)
+            IconButton(title: "Pick \(label)", symbol: "eyedropper", size: 20) { store.pick { colour = $0 } }
         }
         .onAppear { typed = "#" + colour.hex }
         .onChange(of: colour) { typed = "#" + colour.hex }

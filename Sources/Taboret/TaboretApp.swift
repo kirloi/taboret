@@ -4,9 +4,18 @@ import SwiftUI
 struct TaboretApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
+    private static let logo = Bundle.main.url(forResource: "menubar", withExtension: "svg").flatMap(NSImage.init(contentsOf:))
+
     var body: some Scene {
-        MenuBarExtra("Taboret", systemImage: "cabinet.fill") {
+        MenuBarExtra {
             CabinetView().environment(Store.shared)
+        } label: {
+            // In its own colours, so not a template. `swift run` has no bundle to find it in.
+            if let logo = Self.logo {
+                Image(nsImage: logo).accessibilityLabel("Taboret")
+            } else {
+                Image(systemName: "cabinet.fill").accessibilityLabel("Taboret")
+            }
         }
         .menuBarExtraStyle(.window)
     }

@@ -1,5 +1,4 @@
 import AppKit
-import ImageIO
 import Observation
 import TaboretKit
 
@@ -142,12 +141,23 @@ final class ClipStore {
     func thumbnail(_ clip: Clip) -> NSImage? {
         guard let url = imageURL(clip) else { return nil }
         if let cached = thumbnails.object(forKey: url.path as NSString) { return cached }
-        let options = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: 72] as CFDictionary
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-              let small = CGImageSourceCreateThumbnailAtIndex(source, 0, options) else { return nil }
+        guard let small = Picture.load(url, side: 200) else { return nil }
         let image = NSImage(cgImage: small, size: .zero)
         thumbnails.setObject(image, forKey: url.path as NSString)
         return image
+    }
+
+    /// Large enough to look at, and its real size in pixels.
+    func preview(_ clip: Clip) -> (image: NSImage, size: CGSize)? {
+        guard let url = imageURL(clip), let image = Picture.load(url, side: 1600), let size = Picture.size(url) else { return nil }
+        return (NSImage(cgImage: image, size: .zero), size)
+    }
+
+    func addPalette(from clip: Clip) {
+        guard let url = imageURL(clip), Store.shared.addPalette(picture: url, name: "From an image") else {
+            Store.shared.problem = "The image’s colours couldn’t be read."
+            return
+        }
     }
 
     private func removeFiles(of dropped: [Clip]) {

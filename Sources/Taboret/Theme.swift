@@ -92,6 +92,24 @@ struct IconButton: View {
     }
 }
 
+/// A round icon that opens a menu.
+struct IconMenu<Items: View>: View {
+    let title: String
+    let symbol: String
+    @ViewBuilder let items: Items
+
+    var body: some View {
+        Menu { items } label: {
+            Image(systemName: symbol).font(.system(size: 15)).frame(width: 34, height: 34).contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help(title)
+        .accessibilityLabel(title)
+    }
+}
+
 enum Appearance: String, CaseIterable {
     case system, light, dark
 

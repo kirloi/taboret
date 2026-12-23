@@ -6,7 +6,8 @@
 |---|---|
 | `Sources/TaboretKit` | Colour, formats, contrast, palettes and their files. No interface; tested |
 | `Sources/Taboret` | The app: menu bar panel, shortcuts, settings |
-| `Sources/Taboret/Cabinet` | The panel and its drawers |
+| `Sources/Taboret/Cabinet` | The panel and the colour drawer |
+| `Sources/Taboret/Clipboard`, `WindowManager`, `Files`, `Sound`, `Mouse` | One tool each |
 
 ## The cabinet
 
@@ -34,6 +35,53 @@ problems and delete confirmations are shown inside it.
   its formatting up to 200 kB.
 - The folder is mode 700 and the history file 600. Nothing is encrypted.
 - Choosing a clip copies it. Pasting it for you would need the Accessibility permission.
+
+## Windows
+
+- Windows are moved with the Accessibility API. Shortcuts are Carbon hot keys, so no other
+  key is ever seen. Edge dragging watches only the mouse’s drag and release.
+- A window counts as dragged when it has moved without changing size. This is what tells it
+  apart from selecting text next to an edge.
+- `WindowLayout` rounds edges, not sizes, so neighbours always meet.
+
+## Renaming
+
+- Files go through a temporary name, so swapping two names and changing only the case both
+  work. If one fails, all go back. `moveItem` refuses to overwrite.
+
+## Sound
+
+- Each lowered app gets a process tap, muted while tapped, and a private aggregate device
+  that plays it to the output through `GainMixer`. If Taboret quits, macOS unmutes the app.
+- `GainMixer` runs on the audio thread: no allocation, no locks. Volume changes are spread
+  over one buffer, because a jump is heard as a click.
+- Volumes per app aren’t saved: an app that starts out quiet would be a mystery.
+- macOS gives silence, not an error, when the permission is missing. The drawer says so
+  after three seconds without sound.
+
+## Mouse
+
+- An event tap for scroll events only, on its own thread. Wheel notches are swallowed and
+  played back as pixel steps at 120 per second; `ScrollSmoother` loses none of them.
+- Events that are already continuous (trackpad, Magic Mouse) pass untouched.
+
+## Logo
+
+`assets/logo.svg` is the logo and `assets/menubar.svg` the same without its white back.
+`scripts/make-icon.sh` draws the icon from the first.
+
+## Signing
+
+macOS ties permissions to the signature. Without a certificate every build looks like a new
+app, and Accessibility has to be given again. A certificate of your own, free, fixes that on
+your Mac:
+
+1. Open **Keychain Access**, and in its menu choose Certificate Assistant, Create a Certificate.
+2. Name it `Taboret Signing`, Identity Type **Self-Signed Root**, Certificate Type **Code Signing**. Create.
+3. Run `scripts/build-app.sh`, which finds it by its name. The first time, macOS asks to use the key: Always Allow.
+
+It is worth nothing on other Macs: to give the app to others without a warning, an Apple
+Developer ID is needed.
 
 ## Files
 

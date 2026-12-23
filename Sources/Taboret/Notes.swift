@@ -1,0 +1,74 @@
+import SwiftUI
+
+/// What a drawer shows before its tool is turned on.
+struct Welcome: View {
+    let symbol: String, title: String, text: String, action: String
+    let start: () -> Void
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Image(systemName: symbol).font(.system(size: 34)).foregroundStyle(.secondary)
+            Text(title).font(.title3.bold())
+            Text(text)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            Button(action, action: start).buttonStyle(.borderedProminent).tint(Brand.red)
+        }
+        .padding(28)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+/// Says that Accessibility is still missing, and opens the right page.
+struct AccessNote: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Allow Taboret in System Settings, Privacy & Security, Accessibility. If it is on there and this stays, remove it from that list with − and add it again.")
+                .fixedSize(horizontal: false, vertical: true)
+            Button("Open Accessibility Settings") { Accessibility.shared.openSettings() }
+        }
+        .noteBox()
+        .onAppear { Accessibility.shared.wait() }
+    }
+}
+
+/// Two apps doing one job fight over it, and the result looks like a bug in both.
+struct RivalNote: View {
+    let names: [String]
+    let job: String
+
+    var body: some View {
+        if !names.isEmpty {
+            Text("\(names.formatted(.list(type: .and))) may be handling \(job) too. Turn that off there, or quit it, before trying this one.")
+                .fixedSize(horizontal: false, vertical: true)
+                .noteBox()
+        }
+    }
+}
+
+struct SwitchRow: View {
+    let title: String
+    @Binding var isOn: Bool
+
+    var body: some View {
+        Toggle(isOn: $isOn) { Text(title).font(.callout).frame(maxWidth: .infinity, alignment: .leading) }
+            .toggleStyle(.switch)
+            .controlSize(.mini)
+            .tint(Brand.red)
+    }
+}
+
+extension View {
+    func noteBox() -> some View {
+        font(.caption).frame(maxWidth: .infinity, alignment: .leading).padding(10)
+            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Brand.red.opacity(0.7)))
+    }
+
+    /// A text field in the cabinet's look.
+    func fieldBox(height: CGFloat = 28) -> some View {
+        textFieldStyle(.plain).padding(.horizontal, 8).frame(height: height)
+            .background(Brand.tile, in: .rect(cornerRadius: 7))
+    }
+}

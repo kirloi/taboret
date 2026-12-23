@@ -10,3 +10,14 @@
 - A single menu bar panel with drawers; the Colour drawer has palette strips that unfold, sorting, descriptions, lock and an active palette.
 - Clipboard drawer: text, links, colours, images and files, 10 to 100 items, pins that are never removed, search, and excluded apps.
 - The cabinet opens as a window too, and the settings share its look.
+- Colour board: a square, HSL sliders, editable HEX, RGB, CMYK, HSV and HSL, and shades from 50 to 900.
+- Palettes from a picture, and a colour blindness preview in the contrast check.
+- Previews of images and texts in the clipboard history, and larger thumbnails.
+- Windows drawer: 15 layouts by shortcut, click or dragging to an edge, gaps, next screen and undo.
+- Files drawer: batch rename with a preview and undo.
+- Sound drawer: output, volume and a volume per app.
+- Smooth scrolling for wheel mice.
+- The logo, as the app’s icon and in the menu bar.
+
+### Changed
+- Quick colour tools sit at the top; settings, palettes, window and quit at the bottom.

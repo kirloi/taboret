@@ -38,13 +38,15 @@ enum Windows {
     /// A window in the cabinet's look: grey to the very top, no title bar of its own.
     private static func make(_ view: some View, title: String) -> NSWindow {
         let window = NSWindow(contentViewController: NSHostingController(
-            rootView: view.environment(Store.shared).background(Brand.page.ignoresSafeArea())))
+            rootView: view.environment(Store.shared)
+                // Dragged by its background only. AppKit's own setting would also move the
+                // window while a colour slider is being dragged.
+                .background(Brand.page.ignoresSafeArea().gesture(WindowDragGesture()))))
         window.styleMask = [.titled, .closable, .fullSizeContentView]
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
         window.title = title
         window.isReleasedWhenClosed = false
-        window.isMovableByWindowBackground = true
         window.center()
         return window
     }
