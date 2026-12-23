@@ -16,6 +16,13 @@ final class Store {
     var openSet: ColourSet?
     var chosen: Colour?
     var showsContrast = false
+    /// Whether the cabinet's window stays above other apps.
+    var floats = UserDefaults.standard.bool(forKey: "floats") {
+        didSet {
+            UserDefaults.standard.set(floats, forKey: "floats")
+            Windows.applyLevel()
+        }
+    }
     var appearance = Appearance(rawValue: UserDefaults.standard.string(forKey: "appearance") ?? "") ?? .system {
         didSet {
             UserDefaults.standard.set(appearance.rawValue, forKey: "appearance")

@@ -6,7 +6,7 @@ A small macOS app for designers: colour first, and the everyday tools in the sam
 
 ## What it does now
 
-One panel in the menu bar, with a drawer for each tool. Colour is the first drawer; the
+One panel in the menu bar, or as a window, with a drawer for each tool. Colour is the first drawer; the
 others are on their way.
 
 - Pick any colour on the screen, one or several in a row, from anywhere.

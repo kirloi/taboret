@@ -18,10 +18,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // A menu bar app: no Dock icon. Info.plist says so too; this covers `swift run`.
             NSApp.setActivationPolicy(.accessory)
             Store.shared.start()
+            Windows.showCabinet()
         }
     }
 
-    /// Opening the app again shows the cabinet, in case the menu bar icon is out of sight.
+    /// Closing the window leaves the menu bar icon and the shortcuts working.
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+    /// Opening the app again shows the window.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
         MainActor.assumeIsolated { Windows.showCabinet() }
         return false

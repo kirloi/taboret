@@ -2,14 +2,41 @@ import SwiftUI
 import TaboretKit
 import UniformTypeIdentifiers
 
+/// The settings, drawn like the cabinet: tabs on top, white cards below.
 struct SettingsView: View {
-    var body: some View {
-        TabView {
-            Tab("General", systemImage: "gearshape") { GeneralSettings() }
-            Tab("Formats", systemImage: "number") { FormatSettings() }
-            Tab("Smart Formats", systemImage: "app.badge") { AppFormatSettings() }
+    private enum Page: String, CaseIterable {
+        case general = "General", formats = "Formats", apps = "Smart Formats"
+
+        var symbol: String {
+            switch self {
+            case .general: "gearshape"
+            case .formats: "number"
+            case .apps: "app.badge"
+            }
         }
-        .frame(width: 560, height: 420)
+    }
+
+    @State private var page = Page.general
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Settings").font(.title3.bold()).padding(.leading, 6)
+            HStack(spacing: 5) {
+                ForEach(Page.allCases, id: \.self) { item in
+                    Tile(title: item.rawValue, symbol: item.symbol, isOn: page == item) { page = item }
+                }
+            }
+            .padding(5)
+            .background(Brand.card, in: .rect(cornerRadius: 12))
+            switch page {
+            case .general: GeneralSettings()
+            case .formats: FormatSettings()
+            case .apps: AppFormatSettings()
+            }
+        }
+        .padding(12)
+        .frame(width: 420)
+        .tint(Brand.ink)
     }
 }
 
@@ -17,15 +44,37 @@ private struct GeneralSettings: View {
     @Environment(Store.self) private var store
 
     var body: some View {
-        @Bindable var store = store
-        Form {
-            Picker("Appearance", selection: $store.appearance) {
-                ForEach(Appearance.allCases, id: \.self) { Text($0.title).tag($0) }
+        Card(title: "Appearance", symbol: "circle.lefthalf.filled") {
+            HStack(spacing: 5) {
+                ForEach(Appearance.allCases, id: \.self) { item in
+                    Tile(title: item == .system ? "System" : item.title, isOn: store.appearance == item) {
+                        store.appearance = item
+                    }
+                }
             }
-            LabeledContent("Pick a colour", value: "⌃⌥⌘P")
-            LabeledContent("Pick several, until Esc", value: "⌃⌥⌘O")
         }
-        .formStyle(.grouped)
+        Card(title: "Shortcuts", symbol: "keyboard") {
+            shortcut("Pick a colour", "⌃⌥⌘P")
+            shortcut("Pick several, until Esc", "⌃⌥⌘O")
+        }
+        Card(title: "Privacy", symbol: "lock.shield") {
+            Text("No network and no permissions. Taboret never sees your screen: macOS draws the loupe and hands over only the colour you choose.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func shortcut(_ name: String, _ keys: String) -> some View {
+        HStack {
+            Text(name)
+            Spacer()
+            Text(keys)
+                .font(.callout.monospaced())
+                .padding(.horizontal, 8)
+                .padding(.vertical, 3)
+                .background(Brand.tile, in: .rect(cornerRadius: 6))
+        }
     }
 }
 
@@ -35,30 +84,40 @@ private struct FormatSettings: View {
     @State private var template = ""
 
     var body: some View {
-        @Bindable var store = store
-        Form {
-            Picker("Copy colours as", selection: $store.library.defaultFormat) {
-                ForEach(store.library.formats) { Text($0.name).tag($0.id) }
-            }
-            Section("Your formats") {
-                ForEach(store.library.customFormats) { format in
-                    LabeledContent(format.name) {
-                        Text(format.template).font(.caption.monospaced())
-                        Button("Delete", systemImage: "trash") { delete(format.id) }.labelStyle(.iconOnly)
+        Card(title: "Copy colours as", symbol: "doc.on.doc") {
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 5), GridItem(.flexible())], spacing: 5) {
+                ForEach(store.library.formats) { format in
+                    Tile(title: format.name, isOn: store.library.defaultFormat == format.id) {
+                        store.library.defaultFormat = format.id
                     }
                 }
-                TextField("Name", text: $name)
-                TextField("Template", text: $template, prompt: Text("Template"))
-                Text("Placeholders: " + ColourFormat.placeholders).font(.caption).foregroundStyle(.secondary)
-                Button("Add Format") {
+            }
+        }
+        Card(title: "Your formats", symbol: "plus.square") {
+            ForEach(store.library.customFormats) { format in
+                HStack {
+                    Text(format.name)
+                    Spacer()
+                    Text(format.template).font(.caption.monospaced()).lineLimit(1)
+                    IconButton(title: "Delete \(format.name)", symbol: "trash", size: 20) { delete(format.id) }
+                }
+            }
+            HStack {
+                TextField("Name", text: $name).frame(width: 110)
+                TextField("Template", text: $template)
+                Button("Add") {
                     store.library.customFormats.append(ColourFormat(name: name, template: template))
                     name = ""
                     template = ""
                 }
                 .disabled(name.isEmpty || template.isEmpty)
             }
+            .textFieldStyle(.roundedBorder)
+            Text("Placeholders: " + ColourFormat.placeholders)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .formStyle(.grouped)
     }
 
     private func delete(_ id: String) {
@@ -72,31 +131,36 @@ private struct AppFormatSettings: View {
     @Environment(Store.self) private var store
 
     var body: some View {
-        Form {
-            Section {
-                ForEach(store.library.appFormats.keys.sorted(), id: \.self) { app in
-                    HStack {
-                        Picker(name(of: app), selection: Binding(
-                            get: { store.library.appFormats[app] ?? "hex" },
-                            set: { store.library.appFormats[app] = $0 })
-                        ) {
-                            ForEach(store.library.formats) { Text($0.name).tag($0.id) }
-                        }
-                        Button("Remove", systemImage: "trash") { store.library.appFormats[app] = nil }
-                            .labelStyle(.iconOnly)
-                    }
-                }
-                Button("Add App…", action: addApp)
-            } footer: {
-                Text("When one of these apps is in front, colours are copied in its format.")
-            }
+        Card(title: "A format for each app", symbol: "app.badge") {
+            Text("When one of these apps is in front, colours are copied in its format.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            ForEach(store.library.appFormats.keys.sorted(), id: \.self) { app in row(app) }
+            Button("Add App…", systemImage: "plus", action: addApp).buttonStyle(.borderless)
         }
-        .formStyle(.grouped)
     }
 
-    private func name(of bundleID: String) -> String {
-        NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID)?
-            .deletingPathExtension().lastPathComponent ?? bundleID
+    private func row(_ app: String) -> some View {
+        let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: app)
+        let name = url?.deletingPathExtension().lastPathComponent ?? app
+        return HStack {
+            if let url {
+                Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable().frame(width: 22, height: 22)
+                    .accessibilityHidden(true)
+            }
+            Text(name).lineLimit(1)
+            Spacer()
+            Picker(name, selection: Binding(
+                get: { store.library.appFormats[app] ?? "hex" },
+                set: { store.library.appFormats[app] = $0 })
+            ) {
+                ForEach(store.library.formats) { Text($0.name).tag($0.id) }
+            }
+            .labelsHidden()
+            .frame(width: 140)
+            IconButton(title: "Remove \(name)", symbol: "trash", size: 20) { store.library.appFormats[app] = nil }
+        }
     }
 
     private func addApp() {

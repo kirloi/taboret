@@ -21,6 +21,52 @@ enum Brand {
     }
 }
 
+/// A white drawer under a red heading.
+struct Card<Content: View>: View {
+    let title: String
+    let symbol: String
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label(title, systemImage: symbol)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Brand.red)
+                .accessibilityAddTraits(.isHeader)
+            content
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .background(Brand.card, in: .rect(cornerRadius: 14))
+    }
+}
+
+/// One of a few options in view; the chosen one is solid ink.
+struct Tile: View {
+    let title: String
+    var symbol: String?
+    let isOn: Bool
+    let action: () -> Void
+    @State private var hovers = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                if let symbol { Image(systemName: symbol) }
+                Text(title).lineLimit(1)
+            }
+            .font(.callout.weight(isOn ? .semibold : .regular))
+            .foregroundStyle(isOn ? Brand.onInk : Brand.ink)
+            .frame(maxWidth: .infinity, minHeight: 30)
+            .background(isOn ? Brand.ink : hovers ? Brand.tileHover : Brand.tile, in: .rect(cornerRadius: 8))
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .onHover { hovers = $0 }
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}
+
 /// A round icon button with a grey disc on hover.
 struct IconButton: View {
     let title: String

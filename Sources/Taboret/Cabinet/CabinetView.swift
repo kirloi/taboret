@@ -11,7 +11,7 @@ enum Drawer: String, CaseIterable {
 struct CabinetView: View {
     @Environment(Store.self) private var store
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    var isPinned = false
+    var isWindow = false
 
     var body: some View {
         VStack(spacing: 6) {
@@ -39,8 +39,12 @@ struct CabinetView: View {
                 store.showsContrast = !(store.showsContrast && store.openDrawer == .colour)
                 store.openDrawer = .colour
             }
+            if isWindow {
+                IconButton(title: "Keep on top of other windows", symbol: "pin", isOn: store.floats) { store.floats.toggle() }
+            } else {
+                IconButton(title: "Open as a window", symbol: "macwindow") { Windows.showCabinet() }
+            }
             Menu {
-                if !isPinned { Button("Keep on Screen") { Windows.showCabinet() } }
                 Button("Settings…") { Windows.showSettings() }
                 Divider()
                 Button("Quit Taboret") { NSApp.terminate(nil) }

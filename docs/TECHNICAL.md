@@ -10,7 +10,7 @@
 
 ## The cabinet
 
-One menu bar panel, no Dock icon. One drawer is open at a time. What is open is kept in
+One view, shown as the menu bar panel or as a window; the Dock icon is there only while the window is open. One drawer is open at a time. What is open is kept in
 `Store`, because the panel closes while you pick a colour. Alerts would close it too, so
 problems and delete confirmations are shown inside it.
 
