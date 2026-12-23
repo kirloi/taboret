@@ -58,14 +58,33 @@ final class Store {
         let modifiers = controlKey | optionKey | cmdKey
         let one = HotKey.register(keyCode: kVK_ANSI_P, modifiers: modifiers) { Store.shared.pick() }
         let several = HotKey.register(keyCode: kVK_ANSI_O, modifiers: modifiers) { Store.shared.pick(several: true) }
-        if !one || !several {
-            problem = "Another app already uses ⌃⌥⌘P or ⌃⌥⌘O. Change it there, then open Taboret again."
+        let history = HotKey.register(keyCode: kVK_ANSI_V, modifiers: modifiers) { Store.shared.summonClipboard() }
+        ClipStore.shared.watch()
+        if !one || !several || !history {
+            problem = "Another app already uses ⌃⌥⌘P, ⌃⌥⌘O or ⌃⌥⌘V. Change it there, then open Taboret again."
         }
+    }
+
+    /// Set when the clipboard was called up by its shortcut: after choosing, step aside.
+    private var summoned = false
+
+    func summonClipboard() {
+        openDrawer = .clipboard
+        summoned = true
+        Windows.showCabinet()
+    }
+
+    func clipboardUsed() {
+        // Hands the focus back, so ⌘V goes to the app you were in.
+        if summoned { NSApp.hide(nil) }
+        summoned = false
     }
 
     private func note(_ app: NSRunningApplication?) {
         guard let id = app?.bundleIdentifier, app?.processIdentifier != ProcessInfo.processInfo.processIdentifier else { return }
         otherApp = id
+        // Left without choosing: the next clip clicked is an ordinary one.
+        summoned = false
     }
 
     private func save() {

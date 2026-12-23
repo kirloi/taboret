@@ -5,13 +5,14 @@ import UniformTypeIdentifiers
 /// The settings, drawn like the cabinet: tabs on top, white cards below.
 struct SettingsView: View {
     private enum Page: String, CaseIterable {
-        case general = "General", formats = "Formats", apps = "Smart Formats"
+        case general = "General", formats = "Formats", apps = "Smart Formats", clipboard = "Clipboard"
 
         var symbol: String {
             switch self {
             case .general: "gearshape"
             case .formats: "number"
             case .apps: "app.badge"
+            case .clipboard: "list.clipboard"
             }
         }
     }
@@ -32,10 +33,11 @@ struct SettingsView: View {
             case .general: GeneralSettings()
             case .formats: FormatSettings()
             case .apps: AppFormatSettings()
+            case .clipboard: ClipboardSettings()
             }
         }
         .padding(12)
-        .frame(width: 420)
+        .frame(width: 520)
         .tint(Brand.ink)
     }
 }
@@ -56,9 +58,10 @@ private struct GeneralSettings: View {
         Card(title: "Shortcuts", symbol: "keyboard") {
             shortcut("Pick a colour", "⌃⌥⌘P")
             shortcut("Pick several, until Esc", "⌃⌥⌘O")
+            shortcut("Clipboard history", "⌃⌥⌘V")
         }
         Card(title: "Privacy", symbol: "lock.shield") {
-            Text("No network and no permissions. Taboret never sees your screen: macOS draws the loupe and hands over only the colour you choose.")
+            Text("No network. Taboret never sees your screen: macOS draws the loupe and hands over only the colour you choose. The clipboard is read only while its history is on.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -169,5 +172,46 @@ private struct AppFormatSettings: View {
         panel.directoryURL = URL(filePath: "/Applications")
         guard panel.runModal() == .OK, let url = panel.url, let id = Bundle(url: url)?.bundleIdentifier else { return }
         if store.library.appFormats[id] == nil { store.library.appFormats[id] = store.library.defaultFormat }
+    }
+}
+
+private struct ClipboardSettings: View {
+    private let clips = ClipStore.shared
+
+    var body: some View {
+        Card(title: "History", symbol: "list.clipboard") {
+            HStack(spacing: 5) {
+                Tile(title: "Off", isOn: !clips.isOn) { clips.isOn = false }
+                Tile(title: "On", isOn: clips.isOn) { clips.isOn = true }
+            }
+        }
+        Card(title: "How many to keep", symbol: "number") {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: 5), spacing: 5) {
+                ForEach(ClipHistory.limits, id: \.self) { limit in
+                    Tile(title: "\(limit)", isOn: clips.history.limit == limit) { clips.setLimit(limit) }
+                }
+            }
+            Text("Pinned items are never removed and don’t count. Choosing fewer removes the oldest.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        Card(title: "Never keep from", symbol: "hand.raised") {
+            ForEach(clips.excluded, id: \.self) { id in
+                HStack {
+                    Text(NSWorkspace.shared.urlForApplication(withBundleIdentifier: id)?.deletingPathExtension().lastPathComponent ?? id)
+                    Spacer()
+                    IconButton(title: "Keep from this app again", symbol: "trash", size: 20) { clips.excluded.removeAll { $0 == id } }
+                }
+            }
+            Button("Add App…", systemImage: "plus", action: addApp).buttonStyle(.borderless)
+        }
+    }
+
+    private func addApp() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.application]
+        panel.directoryURL = URL(filePath: "/Applications")
+        guard panel.runModal() == .OK, let url = panel.url, let id = Bundle(url: url)?.bundleIdentifier else { return }
+        if !clips.excluded.contains(id) { clips.excluded.append(id) }
     }
 }

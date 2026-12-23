@@ -4,7 +4,7 @@ enum Drawer: String, CaseIterable {
     case colour = "Colour", clipboard = "Clipboard", windows = "Windows", files = "Files", sound = "Sound"
 
     /// The others are drawn closed until they are built.
-    var isReady: Bool { self == .colour }
+    var isReady: Bool { self == .colour || self == .clipboard }
 }
 
 /// The whole app: a header and one drawer per tool, one open at a time.
@@ -78,6 +78,7 @@ private struct DrawerView: View {
     let isOpen: Bool
     let toggle: () -> Void
     @State private var hovers = false
+    @State private var clearing = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -104,11 +105,13 @@ private struct DrawerView: View {
             .accessibilityValue(drawer.isReady ? (isOpen ? "Open" : "Closed") : "Not available yet")
             // Over the button, not inside it: a menu inside a button can't be clicked.
             .overlay(alignment: .bottomTrailing) {
-                if isOpen { FormatMenu().frame(width: 150).controlSize(.small).padding(.trailing, 14).padding(.bottom, 9) }
+                if isOpen { accessory.padding(.trailing, 14).padding(.bottom, 9) }
             }
 
             if isOpen {
-                ColourDrawer()
+                Group {
+                    if drawer == .clipboard { ClipboardDrawer() } else { ColourDrawer() }
+                }
                     .frame(height: 450)
                     .transition(.opacity)
             }
@@ -117,9 +120,31 @@ private struct DrawerView: View {
         .clipShape(.rect(cornerRadius: 14))
     }
 
+    @ViewBuilder private var accessory: some View {
+        if drawer == .colour {
+            FormatMenu().frame(width: 150).controlSize(.small)
+        } else if ClipStore.shared.isOn {
+            if clearing {
+                HStack {
+                    Text("Clear all but pinned?").font(.caption)
+                    Button("Clear") { ClipStore.shared.clear(); clearing = false }.foregroundStyle(Brand.red)
+                    Button("Cancel") { clearing = false }
+                }
+                .buttonStyle(.borderless)
+            } else {
+                Button("Clear…") { clearing = true }.buttonStyle(.borderless)
+                    .disabled(!ClipStore.shared.history.clips.contains { !$0.pinned })
+            }
+        }
+    }
+
     @ViewBuilder private var preview: some View {
         if !drawer.isReady {
             Text("Soon").font(.caption).foregroundStyle(.secondary)
+        } else if drawer == .clipboard {
+            let latest = ClipStore.shared.history.clips.first
+            Text(ClipStore.shared.isOn ? latest.map { String($0.text.prefix(60)) } ?? "Nothing yet" : "Off")
+                .font(.caption).foregroundStyle(.secondary).lineLimit(1).frame(maxWidth: 200, alignment: .trailing)
         } else {
             let latest = store.library.palettes.first { $0.id == store.library.activePalette } ?? store.library.palettes.last
             Strip(colours: latest?.swatches.map(\.colour) ?? Array(store.library.history.prefix(8)), height: 20)

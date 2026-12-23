@@ -6,8 +6,8 @@ A small macOS app for designers: colour first, and the everyday tools in the sam
 
 ## What it does now
 
-One panel in the menu bar, or as a window, with a drawer for each tool. Colour is the first drawer; the
-others are on their way.
+One panel in the menu bar, or as a window, with a drawer for each tool. Colour and
+Clipboard are ready; the others are on their way.
 
 - Pick any colour on the screen, one or several in a row, from anywhere.
 - History and palettes.
@@ -20,12 +20,23 @@ others are on their way.
 |---|---|
 | ⌃⌥⌘P | Pick a colour |
 | ⌃⌥⌘O | Pick several, until Esc |
+| ⌃⌥⌘V | Clipboard history |
+
+## Clipboard
+
+Off until you turn it on. Keeps text, links, colours, images and files, 10 to 100 of
+them; pinned ones are never removed. Search, filter by type, and copy with or without
+formatting.
 
 ## Privacy
 
-No network, no tracking, and **no permissions at all** in this version. Colours are
-picked with the macOS loupe, so Taboret never sees your screen. Your palettes stay in
-`~/Library/Application Support/Taboret`.
+No network, no tracking, no screen recording.
+
+- **Colours** are picked with the macOS loupe, so Taboret never sees your screen.
+- **The clipboard** is read only while its history is on. macOS may ask you to allow it.
+  What password managers mark as secret is never kept, and you can exclude apps.
+- Everything stays in `~/Library/Application Support/Taboret`. The clipboard history is
+  readable only by your user, but it isn't encrypted.
 
 ## Build
 

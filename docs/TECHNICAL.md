@@ -25,6 +25,16 @@ problems and delete confirmations are shown inside it.
 - **Smart formats** remember which app was in front before Taboret.
 - **Names** given to new swatches are the nearest colour in the macOS Crayons list.
 
+## Clipboard
+
+- macOS has no notice for a new copy, so the pasteboard's change count is checked twice
+  a second. The content is read only when the count changes, and never while off.
+- Anything marked concealed, transient or auto-generated (nspasteboard.org) is skipped.
+- Images are PNG files named by their content, up to 20 MB each. Text is kept up to 1 MB,
+  its formatting up to 200 kB.
+- The folder is mode 700 and the history file 600. Nothing is encrypted.
+- Choosing a clip copies it. Pasting it for you would need the Accessibility permission.
+
 ## Files
 
 - The library is one JSON file. If it can't be read it is renamed and kept, never
