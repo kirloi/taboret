@@ -32,6 +32,10 @@ final class Store {
             appearance.apply()
         }
     }
+    var menuBarIcon = MenuBarIcon(rawValue: UserDefaults.standard.string(forKey: "menuBarIcon") ?? "") ?? .colour {
+        didSet { UserDefaults.standard.set(menuBarIcon.rawValue, forKey: "menuBarIcon") }
+    }
+    var settingsPage = SettingsPage.general
     /// The colours the contrast screen compares.
     var text = Colour(hex: "1D1D1F")!
     var background = Colour(hex: "FFFFFF")!

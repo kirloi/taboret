@@ -1,5 +1,4 @@
 import AppKit
-import Carbon.HIToolbox
 import Observation
 import TaboretKit
 
@@ -27,26 +26,19 @@ final class WindowManager {
         didSet { UserDefaults.standard.set(gap, forKey: "windowsGap") }
     }
 
-    /// Rectangle's keys, with ⌃⌥, since that is what most hands already know.
-    static func key(for layout: WindowLayout) -> (code: Int, label: String) {
-        switch layout {
-        case .leftHalf: (kVK_LeftArrow, "←")
-        case .rightHalf: (kVK_RightArrow, "→")
-        case .topHalf: (kVK_UpArrow, "↑")
-        case .bottomHalf: (kVK_DownArrow, "↓")
-        case .topLeft: (kVK_ANSI_U, "U")
-        case .topRight: (kVK_ANSI_I, "I")
-        case .bottomLeft: (kVK_ANSI_J, "J")
-        case .bottomRight: (kVK_ANSI_K, "K")
-        case .leftThird: (kVK_ANSI_D, "D")
-        case .centreThird: (kVK_ANSI_F, "F")
-        case .rightThird: (kVK_ANSI_G, "G")
-        case .leftTwoThirds: (kVK_ANSI_E, "E")
-        case .rightTwoThirds: (kVK_ANSI_T, "T")
-        case .maximise: (kVK_Return, "↩")
-        case .centre: (kVK_ANSI_C, "C")
+    /// The zones, the edges and the shortcuts, all chosen in the settings.
+    var plan = UserDefaults.standard.data(forKey: "windowsPlan").flatMap(WindowPlan.read) ?? WindowPlan() {
+        didSet {
+            guard plan != oldValue else { return }
+            UserDefaults.standard.set(try? JSONEncoder().encode(plan), forKey: "windowsPlan")
+            // Drawing a zone changes the plan at every cell; the keys only when a shortcut does.
+            if plan.actions.map({ plan[shortcut: $0] }) != oldValue.actions.map({ oldValue[shortcut: $0] }) { update() }
         }
     }
+    /// Shortcuts macOS refused, because something else has them.
+    private(set) var refused: Set<WindowAction> = []
+    /// While a shortcut is being chosen ours are let go, or they would act instead of being typed.
+    var isRecording = false { didSet { if isRecording != oldValue { update() } } }
 
     private var keys: [UInt32] = []
     private var monitor: Any?
@@ -59,19 +51,18 @@ final class WindowManager {
         if let monitor { NSEvent.removeMonitor(monitor) }
         monitor = nil
         drag = nil
+        refused = []
         guard isOn else { return }
 
-        let plain = controlKey | optionKey
-        keys = WindowLayout.allCases.compactMap { layout in
-            HotKey.register(keyCode: Self.key(for: layout).code, modifiers: plain) { WindowManager.shared.apply(layout) }
-        }
-        let others = [
-            HotKey.register(keyCode: kVK_Delete, modifiers: plain) { WindowManager.shared.restore() },
-            HotKey.register(keyCode: kVK_RightArrow, modifiers: plain | cmdKey) { WindowManager.shared.nextScreen() },
-        ].compactMap { $0 }
-        keys += others
-        if keys.count < WindowLayout.allCases.count + 2 {
-            Store.shared.problem = "Another app already uses some of the window shortcuts. The others work."
+        if !isRecording {
+            for action in plan.actions {
+                guard let shortcut = plan[shortcut: action] else { continue }
+                if let key = HotKey.register(keyCode: shortcut.keyCode, modifiers: shortcut.modifiers, action: { WindowManager.shared.perform(action) }) {
+                    keys.append(key)
+                } else {
+                    refused.insert(action)
+                }
+            }
         }
         if snaps {
             monitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDragged, .leftMouseUp]) { event in
@@ -83,18 +74,23 @@ final class WindowManager {
 
     // MARK: Moving
 
-    func apply(_ layout: WindowLayout) {
-        guard let window = target() else { return }
-        place(window, layout)
+    func perform(_ action: WindowAction) {
+        switch action {
+        case .zone(let id):
+            guard let zone = plan.zone(id), let window = target() else { return }
+            place(window, zone)
+        case .nextScreen: nextScreen()
+        case .putBack: restore()
+        }
     }
 
-    private func place(_ window: AXWindow, _ layout: WindowLayout) {
+    private func place(_ window: AXWindow, _ zone: WindowZone) {
         guard let frame = window.frame, let screen = Self.screen(for: frame) else { return NSSound.beep() }
-        move(window, from: frame, to: layout.frame(for: frame, in: Self.flip(screen.visibleFrame), gap: CGFloat(gap)))
+        move(window, from: frame, to: zone.frame(for: frame, in: Self.flip(screen.visibleFrame), gap: CGFloat(gap)))
     }
 
     /// Same place and proportions on the next screen.
-    func nextScreen() {
+    private func nextScreen() {
         let screens = NSScreen.screens
         guard let window = target() else { return }
         guard screens.count > 1, let frame = window.frame, let screen = Self.screen(for: frame),
@@ -106,7 +102,7 @@ final class WindowManager {
     }
 
     /// Back to where it was before Taboret moved it.
-    func restore() {
+    private func restore() {
         guard let window = target() else { return }
         guard let i = moved.firstIndex(where: { CFEqual($0.window, window.element) }) else { return NSSound.beep() }
         window.move(to: moved.remove(at: i).before)
@@ -116,7 +112,7 @@ final class WindowManager {
         guard target.width > 0, target.height > 0 else { return }
         var before = frame
         if let i = moved.firstIndex(where: { CFEqual($0.window, window.element) }) {
-            // Several layouts in a row still go back to the first place; a window moved by hand since starts afresh.
+            // Several zones in a row still go back to the first place; a window moved by hand since starts afresh.
             if moved[i].after == frame { before = moved[i].before }
             moved.remove(at: i)
         }
@@ -161,7 +157,7 @@ final class WindowManager {
 
     private var drag: (window: AXWindow, start: CGRect, isMoving: Bool)?
     private var dragChecked = false
-    private var snapping: WindowLayout?
+    private var snapping: WindowZone?
     @ObservationIgnored private lazy var shade = SnapShade()
 
     private func dragged() {
@@ -177,19 +173,19 @@ final class WindowManager {
         guard let current = drag else { return }
         let mouse = Self.flip(CGRect(origin: NSEvent.mouseLocation, size: .zero)).origin
         guard let screen = NSScreen.screens.first(where: { Self.flip($0.frame).contains(mouse) }) else { return }
-        var layout = WindowLayout.snap(at: mouse, in: Self.flip(screen.frame))
-        if layout != nil, !current.isMoving {
+        var zone = plan.zone(at: mouse, in: Self.flip(screen.frame))
+        if zone != nil, !current.isMoving {
             // Only a window that moved without changing size is being dragged.
             if let now = current.window.frame, now.size == current.start.size, now.origin != current.start.origin {
                 drag?.isMoving = true
             } else {
-                layout = nil
+                zone = nil
             }
         }
-        guard layout != snapping else { return }
-        snapping = layout
-        if let layout {
-            shade.show(Self.flip(layout.frame(for: current.start, in: Self.flip(screen.visibleFrame), gap: CGFloat(gap))))
+        guard zone != snapping || screen != snapScreen else { return }
+        snapping = zone
+        if let zone {
+            shade.show(Self.flip(zone.frame(for: current.start, in: Self.flip(screen.visibleFrame), gap: CGFloat(gap))))
             snapScreen = screen
         } else {
             shade.hide()
@@ -199,9 +195,9 @@ final class WindowManager {
     private var snapScreen: NSScreen?
 
     private func dropped() {
-        if let layout = snapping, let drag, let screen = snapScreen {
+        if let zone = snapping, let drag, let screen = snapScreen {
             // The screen under the mouse, not the one holding most of the window.
-            let goal = layout.frame(for: drag.start, in: Self.flip(screen.visibleFrame), gap: CGFloat(gap))
+            let goal = zone.frame(for: drag.start, in: Self.flip(screen.visibleFrame), gap: CGFloat(gap))
             // After the app has finished its own drag, which would move the window again.
             Task {
                 try? await Task.sleep(for: .milliseconds(60))

@@ -32,7 +32,8 @@ struct ColourDrawer: View {
                     }
                     footer
                 }
-                .padding(.horizontal, 8)
+                // With the row’s own 8, everything lines up with the title at 12.
+                .padding(.horizontal, 4)
                 .padding(.bottom, 8)
             }
         }

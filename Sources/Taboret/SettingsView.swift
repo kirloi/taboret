@@ -2,39 +2,41 @@ import SwiftUI
 import TaboretKit
 import UniformTypeIdentifiers
 
-/// The settings, drawn like the cabinet: tabs on top, white cards below.
-struct SettingsView: View {
-    private enum Page: String, CaseIterable {
-        case general = "General", formats = "Formats", apps = "Smart Formats", clipboard = "Clipboard", mouse = "Mouse"
+enum SettingsPage: String, CaseIterable {
+    case general = "General", formats = "Formats", apps = "Smart Formats", clipboard = "Clipboard", windows = "Windows", mouse = "Mouse"
 
-        var symbol: String {
-            switch self {
-            case .general: "gearshape"
-            case .formats: "number"
-            case .apps: "app.badge"
-            case .clipboard: "list.clipboard"
-            case .mouse: "computermouse"
-            }
+    var symbol: String {
+        switch self {
+        case .general: "gearshape"
+        case .formats: "number"
+        case .apps: "app.badge"
+        case .clipboard: "list.clipboard"
+        case .windows: "macwindow.on.rectangle"
+        case .mouse: "computermouse"
         }
     }
+}
 
-    @State private var page = Page.general
+/// The settings, drawn like the cabinet: tabs on top, white cards below.
+struct SettingsView: View {
+    @Environment(Store.self) private var store
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Settings").font(.title3.bold()).padding(.leading, 6)
             HStack(spacing: 5) {
-                ForEach(Page.allCases, id: \.self) { item in
-                    PageTab(title: item.rawValue, symbol: item.symbol, isOn: page == item) { page = item }
+                ForEach(SettingsPage.allCases, id: \.self) { item in
+                    PageTab(title: item.rawValue, symbol: item.symbol, isOn: store.settingsPage == item) { store.settingsPage = item }
                 }
             }
             .padding(5)
             .background(Brand.card, in: .rect(cornerRadius: 12))
-            switch page {
+            switch store.settingsPage {
             case .general: GeneralSettings()
             case .formats: FormatSettings()
             case .apps: AppFormatSettings()
             case .clipboard: ClipboardSettings()
+            case .windows: WindowSettings()
             case .mouse: MouseSettings()
             }
         }
@@ -44,7 +46,7 @@ struct SettingsView: View {
     }
 }
 
-/// A tab with its icon above its name, so five fit in a row.
+/// A tab with its icon above its name, so six fit in a row.
 private struct PageTab: View {
     let title: String, symbol: String, isOn: Bool
     let action: () -> Void
@@ -112,6 +114,12 @@ private struct GeneralSettings: View {
                     Tile(title: item == .system ? "System" : item.title, isOn: store.appearance == item) {
                         store.appearance = item
                     }
+                }
+            }
+            Text("Icon in the menu bar").font(.callout).padding(.top, 4)
+            HStack(spacing: 5) {
+                ForEach(MenuBarIcon.allCases, id: \.self) { icon in
+                    Tile(title: icon.rawValue, isOn: store.menuBarIcon == icon) { store.menuBarIcon = icon }
                 }
             }
         }

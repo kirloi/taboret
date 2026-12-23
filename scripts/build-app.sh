@@ -16,7 +16,7 @@ mkdir -p "$CONTENTS/MacOS" "$CONTENTS/Resources"
 cp "$(swift build -c release --arch arm64 --show-bin-path)/Taboret" "$CONTENTS/MacOS/Taboret"
 # Debug entries hold the paths of the machine it was built on, user name included.
 strip -S -x "$CONTENTS/MacOS/Taboret"
-cp LICENSE assets/Taboret.icns assets/menubar.svg "$CONTENTS/Resources/"
+cp LICENSE assets/Taboret.icns assets/menubar.svg assets/menubar-mono.svg "$CONTENTS/Resources/"
 
 cat > "$CONTENTS/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>

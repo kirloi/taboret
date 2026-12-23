@@ -11,7 +11,7 @@
 
 ## The cabinet
 
-One view, shown as the menu bar panel or as a window; the Dock icon is there only while the window is open. One drawer is open at a time. What is open is kept in
+One view, shown as the menu bar panel (drawers stacked) or as a window (side by side); the Dock icon is there only while the window is open. One drawer is open at a time. What is open is kept in
 `Store`, because the panel closes while you pick a colour. Alerts would close it too, so
 problems and delete confirmations are shown inside it.
 
@@ -42,7 +42,12 @@ problems and delete confirmations are shown inside it.
   key is ever seen. Edge dragging watches only the mouse’s drag and release.
 - A window counts as dragged when it has moved without changing size. This is what tells it
   apart from selecting text next to an edge.
-- `WindowLayout` rounds edges, not sizes, so neighbours always meet.
+- `WindowZone` rounds edges, not sizes, so neighbours always meet. Zones are drawn on 12 by
+  6 cells, which hold halves, thirds, quarters and sixths exactly.
+- `WindowPlan` holds the zones, the edges and the shortcuts. A corner with nothing set does
+  what its edge does.
+- A shortcut is recorded only from keys pressed in Taboret’s own window. Meanwhile its own
+  window shortcuts are let go, so they can be typed.
 
 ## Renaming
 
@@ -67,7 +72,8 @@ problems and delete confirmations are shown inside it.
 
 ## Logo
 
-`assets/logo.svg` is the logo and `assets/menubar.svg` the same without its white back.
+`assets/logo.svg` is the logo, `assets/menubar.svg` the same without its white back, and
+`assets/menubar-mono.svg` the black one, which macOS turns white on a dark menu bar.
 `scripts/make-icon.sh` draws the icon from the first.
 
 ## Signing

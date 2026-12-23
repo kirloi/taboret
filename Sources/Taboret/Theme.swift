@@ -110,6 +110,19 @@ struct IconMenu<Items: View>: View {
     }
 }
 
+enum MenuBarIcon: String, CaseIterable {
+    case colour = "Colour", mono = "Black and white"
+
+    /// Nil under `swift run`, which has no bundle to find it in.
+    var image: NSImage? {
+        guard let url = Bundle.main.url(forResource: self == .colour ? "menubar" : "menubar-mono", withExtension: "svg"),
+              let image = NSImage(contentsOf: url) else { return nil }
+        // A template: macOS paints it black or white to suit the menu bar.
+        image.isTemplate = self == .mono
+        return image
+    }
+}
+
 enum Appearance: String, CaseIterable {
     case system, light, dark
 

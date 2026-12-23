@@ -9,7 +9,7 @@ struct SoundDrawer: View {
                 output
                 apps
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 12)
             .padding(.bottom, 12)
         }
         // macOS doesn't say when an app starts or stops playing; asked only while this is open.

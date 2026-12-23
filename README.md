@@ -8,7 +8,8 @@ A small macOS app for designers: colour first, and the everyday tools in the sam
 
 ## What it does now
 
-One panel in the menu bar, or as a window, with a drawer for each tool.
+A drawer for each tool: stacked in the menu bar, side by side in the window. The menu bar
+icon can be in colour or in black and white.
 
 ### Colour
 
@@ -36,8 +37,10 @@ formatting. Space shows an image or a text in full.
 
 ### Windows
 
-Off until you turn it on. Halves, quarters, thirds, maximise and centre, with ⌃⌥ and a key,
-by a click, or by dragging a window to an edge of the screen. Optional gaps.
+Off until you turn it on. Starts with five layouts: left half, right half, bottom left,
+maximise and centre at 1200 × 720. In Settings, draw your own or add ready-made quarters and thirds, give each a shortcut (none is
+set at first), and choose what each edge and corner of the screen does when you drag a
+window there. Optional gaps.
 
 ### Files
 

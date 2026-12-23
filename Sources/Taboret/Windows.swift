@@ -29,7 +29,8 @@ enum Windows {
         cabinet?.level = Store.shared.floats ? .floating : .normal
     }
 
-    static func showSettings() {
+    static func showSettings(_ page: SettingsPage? = nil) {
+        if let page { Store.shared.settingsPage = page }
         if settings == nil { settings = make(SettingsView(), title: "Taboret Settings") }
         NSApp.activate()
         settings?.makeKeyAndOrderFront(nil)

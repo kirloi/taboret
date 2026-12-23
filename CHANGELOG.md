@@ -13,11 +13,12 @@
 - Colour board: a square, HSL sliders, editable HEX, RGB, CMYK, HSV and HSL, and shades from 50 to 900.
 - Palettes from a picture, and a colour blindness preview in the contrast check.
 - Previews of images and texts in the clipboard history, and larger thumbnails.
-- Windows drawer: 15 layouts by shortcut, click or dragging to an edge, gaps, next screen and undo.
+- Windows drawer: five layouts to start, a layout editor, shortcuts you choose, an action for each edge and corner, gaps, next screen and undo.
 - Files drawer: batch rename with a preview and undo.
 - Sound drawer: output, volume and a volume per app.
 - Smooth scrolling for wheel mice.
-- The logo, as the app’s icon and in the menu bar.
+- The logo, as the app’s icon and in the menu bar, there in colour or in black and white.
 
 ### Changed
+- In the window the drawers stand side by side; in the menu bar they stay stacked.
 - Quick colour tools sit at the top; settings, palettes, window and quit at the bottom.
