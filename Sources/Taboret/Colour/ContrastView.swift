@@ -9,8 +9,9 @@ struct ContrastView: View {
         @Bindable var store = store
         let ratio = Contrast.ratio(store.text, store.background)
         VStack(spacing: 0) {
-            hero(ratio)
-            VStack(alignment: .leading, spacing: 14) {
+            ColourBanner(colour: store.background, text: store.text) { store.pick { store.background = $0 } }
+            VStack(alignment: .leading, spacing: 16) {
+                Text(Contrast.meaning(ratio)).font(.callout).foregroundStyle(.secondary)
                 HStack(alignment: .center, spacing: 6) {
                     PairColumn(label: "Text", colour: $store.text, other: store.background)
                     IconButton(title: "Swap", symbol: "arrow.left.arrow.right", size: 20) {
@@ -24,36 +25,6 @@ struct ContrastView: View {
             .padding(.top, 14)
             Spacer(minLength: 0)
         }
-    }
-
-    private func hero(_ ratio: Double) -> some View {
-        let scheme = ColorScheme(over: store.background), text = Color(store.text), back = Color(store.background)
-        // Below 3 the pair itself can't be read, so the score is written in plain black or white.
-        let isReadable = ratio >= Contrast.Level.large.rawValue
-        return Hero(scheme: scheme, height: 156) { back } content: {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(alignment: .firstTextBaseline) {
-                    HeroTitle(text: Contrast.grade(ratio), size: 56)
-                    Spacer()
-                    Text(Contrast.shown(ratio))
-                        .font(.title3.bold().monospacedDigit())
-                        .foregroundStyle(isReadable ? back : scheme == .dark ? .black : .white)
-                        .padding(.horizontal, 12)
-                        .frame(height: 34)
-                        .background(isReadable ? text : scheme.ink, in: .rect(cornerRadius: 11))
-                        .accessibilityLabel("Contrast")
-                }
-                Text(meaning(ratio)).font(.system(size: 14)).fixedSize(horizontal: false, vertical: true)
-            }
-            .foregroundStyle(text)
-        }
-    }
-
-    private func meaning(_ ratio: Double) -> String {
-        ratio >= 7 ? "Enhanced contrast: 7 or more. Good for any text."
-            : ratio >= 4.5 ? "Good for body text: 4.5 or more. AAA asks for 7."
-            : ratio >= 3 ? "Only for text of 24 px or more, and for icons."
-            : "Under 3. Too close to read at any size."
     }
 
     /// The same pair as people with each kind of colour blindness see it.

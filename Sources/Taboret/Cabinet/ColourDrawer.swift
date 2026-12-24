@@ -34,16 +34,7 @@ struct ColourDrawer: View {
 
     private var palettes: some View {
         VStack(spacing: 0) {
-            if let current {
-                ColourHero(colour: current) {
-                    IconButton(title: "Copy", symbol: "doc.on.doc", size: 22) { store.copy(current) }
-                    IconButton(title: "Open on the board", symbol: "slider.horizontal.3", size: 22) { store.showOnBoard(current) }
-                    IconButton(title: "Use as text in contrast", symbol: "circle.lefthalf.filled", size: 22) {
-                        store.text = current
-                        store.tool = .contrast
-                    }
-                }
-            }
+            ColourBanner(colour: current) { store.pick() }
             ScrollView {
                 VStack(spacing: 4) {
                     SetRow(set: .history, title: "History", colours: Array(store.library.history.prefix(24)))
@@ -73,30 +64,87 @@ struct ColourDrawer: View {
     }
 }
 
-/// A colour with its best contrast, against black or white text, filling the top of the drawer.
-struct ColourHero<Actions: View>: View {
-    let colour: Colour
-    var height: CGFloat = 104
-    @ViewBuilder let actions: Actions
+/// The top of the drawer in all its three views: always the same size, with the same buttons in
+/// the same places. They work on the colour the banner is filled with.
+struct ColourBanner: View {
+    @Environment(Store.self) private var store
+    /// Nil before any colour was picked.
+    let colour: Colour?
+    /// What is written on it: the pair being compared, or else black or white, whichever reads best.
+    var text: Colour?
+    let pick: () -> Void
 
     var body: some View {
-        let scheme = ColorScheme(over: colour)
-        let ratio = Contrast.ratio(colour, scheme == .dark ? Colour(red: 1, green: 1, blue: 1) : Colour(red: 0, green: 0, blue: 0))
-        Hero(scheme: scheme, height: height) { Color(colour) } content: {
+        let back = colour ?? Colour(red: 0.5, green: 0.5, blue: 0.5), scheme = colour.map { ColorScheme(over: $0) }
+        let plain = scheme == .dark ? Colour(red: 1, green: 1, blue: 1) : Colour(red: 0, green: 0, blue: 0)
+        let ratio = Contrast.ratio(text ?? plain, back)
+        Hero(scheme: scheme) { if let colour { Color(colour) } else { Brand.hero } } content: {
             HStack(alignment: .bottom, spacing: 0) {
                 VStack(alignment: .leading, spacing: 0) {
-                    HStack(alignment: .firstTextBaseline, spacing: 9) {
-                        HeroTitle(text: Contrast.grade(ratio)).fixedSize()
-                        Text(Contrast.shown(ratio)).font(.system(size: 34, weight: .light)).monospacedDigit().tracking(-0.7)
+                    if let colour {
+                        HStack(alignment: .firstTextBaseline, spacing: 9) {
+                            HeroTitle(text: Contrast.grade(ratio)).fixedSize()
+                            Text(Contrast.shown(ratio)).font(.system(size: 34, weight: .light)).monospacedDigit().tracking(-0.7)
+                        }
+                        .help(text == nil ? "\(scheme == .dark ? "White" : "Black") text on this colour" : Contrast.meaning(ratio))
+                        Text(text.map { "#\($0.hex) on #\(colour.hex)" } ?? "#" + colour.hex)
+                            .font(.system(size: 13, weight: .medium, design: .monospaced)).textSelection(.enabled)
+                    } else {
+                        HeroTitle(text: "No colour yet")
+                        Text("Pick one from the screen.").font(.system(size: 13))
                     }
-                    .help("\(scheme == .dark ? "White" : "Black") text on this colour")
-                    Text("#" + colour.hex).font(.system(size: 13, weight: .medium, design: .monospaced)).textSelection(.enabled)
                 }
+                .foregroundStyle(text.map { Color($0) } ?? scheme?.ink ?? Brand.ink)
                 Spacer(minLength: 8)
-                actions
+                IconButton(title: "Copy", symbol: "doc.on.doc", size: 22) {
+                    guard let colour else { return }
+                    store.library.remember(colour)
+                    store.copy(colour)
+                }
+                .disabled(colour == nil)
+                IconButton(title: text == nil ? "Pick from the screen" : "Pick the background", symbol: "eyedropper", size: 22, action: pick)
+                addMenu.disabled(colour == nil)
             }
-            .foregroundStyle(scheme.ink)
         }
+    }
+
+    private var addMenu: some View {
+        Menu {
+            if let colour {
+                ForEach(store.library.palettes.filter { !$0.isLocked }) { palette in
+                    Button(palette.name) { store.add(colour, to: palette.id) }
+                }
+                Divider()
+                Button("New Palette") {
+                    store.addPalette(Palette(name: "New palette", swatches: [Swatch(name: ColourNames.name(for: colour), colour: colour)]))
+                }
+            }
+        } label: {
+            Image(systemName: "plus").font(.system(size: 12)).frame(width: 28, height: 28).contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .help("Add to a palette")
+        .accessibilityLabel("Add to a palette")
+    }
+}
+
+/// Beside the format, in the banner's top corner: palettes, board and contrast. The way around the drawer.
+struct ColourViews: View {
+    @Environment(Store.self) private var store
+
+    var body: some View {
+        HStack(spacing: 2) {
+            button("Palettes", "swatchpalette", nil)
+            button("Colour board", "slider.horizontal.3", .board)
+            button("Contrast", "circle.lefthalf.filled", .contrast)
+            FormatMenu().frame(width: 92).controlSize(.small).padding(.leading, 6)
+        }
+    }
+
+    private func button(_ title: String, _ symbol: String, _ tool: ColourTool?) -> some View {
+        IconButton(title: title, symbol: symbol, isOn: store.tool == tool, size: 20) { store.tool = tool }
+            .accessibilityAddTraits(store.tool == tool ? .isSelected : [])
     }
 }
 

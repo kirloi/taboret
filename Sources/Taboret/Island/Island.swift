@@ -34,9 +34,7 @@ final class Island {
     @ObservationIgnored private var flashing: Task<Void, Never>?
     @ObservationIgnored private var hovering: Task<Void, Never>?
     @ObservationIgnored private var screens: NSObjectProtocol?
-    /// True from the moment it opens until its real size is known.
-    @ObservationIgnored private var isGrowing = false
-    /// The size of the pill as drawn, open or closed.
+    /// The size the pill has or is moving to, with the room it needs around it.
     @ObservationIgnored private var drawn = CGSize.zero
 
     func update() {
@@ -62,20 +60,17 @@ final class Island {
         hovering?.cancel()
         guard inside != isOpen, !(inside && opensOnClick) else { return }
         hovering = Task {
-            try? await Task.sleep(for: .milliseconds(inside ? 150 : 350))
+            try? await Task.sleep(for: .milliseconds(inside ? 150 : 250))
             guard !Task.isCancelled else { return }
             if inside { self.open() } else { self.isOpen = false }
         }
     }
 
-    /// Room first, so the pill has where to grow.
     func open() {
         hovering?.cancel()
         guard !isOpen else { return }
         if showsCalendar { AgendaStore.shared.showToday() }
         isOpen = true
-        isGrowing = true
-        place()
     }
 
     func close() {
@@ -130,28 +125,27 @@ final class Island {
         }
     }
 
-    func drew(_ size: CGSize) {
+    /// The window grows before the pill does, and shrinks only after it has settled.
+    func makeRoom(for size: CGSize) {
         drawn = size
-        // Growing is done at once; shrinking waits for the animation to end.
-        let wanted = size
+        place(keeping: panel?.frame.size ?? .zero)
         Task {
-            try? await Task.sleep(for: .milliseconds(450))
-            guard self.drawn == wanted else { return }
-            self.isGrowing = false
+            try? await Task.sleep(for: .milliseconds(700))
+            guard self.drawn == size else { return }
             self.place()
-            // The window may have shrunk away from a pointer that isn't moving.
+            // It may have shrunk away from a pointer that isn't moving.
             if self.isOpen, let panel = self.panel, !panel.frame.contains(NSEvent.mouseLocation) { self.hover(false) }
         }
-        if let panel, size.width > panel.frame.width || size.height > panel.frame.height { place() }
     }
 
-    private func place() {
+    private func place(keeping least: CGSize = .zero) {
         guard let panel, isOn, let screen = NSScreen.screens.first else { return }
         guard hasContent || isOpen else { return panel.orderOut(nil) }
-        // The window is never larger than what is drawn, or it would swallow clicks meant for the menu bar.
-        var size = CGSize(width: max(drawn.width, 120), height: max(drawn.height, Self.barHeight))
-        if isGrowing { size = CGSize(width: max(size.width, Self.openWidth), height: max(size.height, 480)) }
-        let frame = CGRect(x: (screen.frame.midX - size.width / 2).rounded(), y: screen.frame.maxY - size.height, width: size.width, height: size.height)
+        // No larger than what is drawn, or pointing beside the pill would open it.
+        let width = max(drawn.width, least.width, 60), height = max(drawn.height, least.height, Self.barHeight)
+        // An even width keeps the pill on whole pixels while the window changes around it.
+        let even = (width / 2).rounded(.up) * 2
+        let frame = CGRect(x: (screen.frame.midX - even / 2).rounded(), y: screen.frame.maxY - height.rounded(.up), width: even, height: height.rounded(.up))
         if panel.frame != frame { panel.setFrame(frame, display: true) }
         if !panel.isVisible { panel.orderFrontRegardless() }
     }
@@ -164,14 +158,25 @@ private final class ClickThroughHost: NSHostingView<AnyView> {
 
 /// SwiftUI only notices the pointer while its app is in front, and drops tracking areas added
 /// to its own view. This one holds that view and watches for it.
+///
+/// The view inside never changes size and hangs from the top centre. If it followed the window,
+/// the pill would slide sideways each time the window made room for it.
 private final class PointerView: NSView {
+    private static let canvas = CGSize(width: 1000, height: 900)
+
     init(_ content: NSView) {
         super.init(frame: .zero)
-        content.autoresizingMask = [.width, .height]
+        autoresizesSubviews = false
+        content.frame.size = Self.canvas
         addSubview(content)
         addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self))
     }
     required init?(coder: NSCoder) { nil }
+
+    override func setFrameSize(_ size: NSSize) {
+        super.setFrameSize(size)
+        subviews.first?.setFrameOrigin(CGPoint(x: (size.width - Self.canvas.width) / 2, y: size.height - Self.canvas.height))
+    }
 
     override func mouseEntered(with event: NSEvent) { Island.shared.hover(true) }
     override func mouseExited(with event: NSEvent) { Island.shared.hover(false) }

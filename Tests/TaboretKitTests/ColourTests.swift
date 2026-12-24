@@ -7,6 +7,11 @@ private let black = Colour(hex: "000")!
 private let red = Colour(hex: "#E62B21")!
 
 @Suite struct ColourTests {
+    @Test func gradesNeverRoundUp() {
+        #expect([21, 7, 6.999, 4.5, 4.499, 3, 2.999].map(Contrast.grade) == ["AAA", "AAA", "AA", "AA", "AA Large", "AA Large", "Fail"])
+        #expect([4.499, 6.999, 21].map(Contrast.shown) == ["4.49", "6.99", "21.00"])
+    }
+
     @Test func readsAndWritesHex() {
         #expect(red.hex == "E62B21")
         #expect(Colour(hex: "#abc")?.hex == "AABBCC")

@@ -54,25 +54,23 @@ struct CabinetView: View {
         return 24 + 6 * (count - 1) + closed * count + (store.openDrawer == nil ? 0 : DrawerView.openWidth - closed)
     }
 
+    /// Shortcuts only: the way around the colour drawer is in its banner.
     private var quickTools: some View {
         HStack(spacing: 4) {
-            Button { store.toggle(.board) } label: {
+            Button { store.show(.board) } label: {
                 Circle().fill(AngularGradient(colors: [.red, .yellow, .green, .cyan, .blue, .purple, .red], center: .center))
                     .frame(width: 18, height: 18)
                     .padding(8)
-                    .overlay { if isShowing(.board) { Circle().strokeBorder(Brand.ink, lineWidth: 2) } }
                     .contentShape(.circle)
             }
             .buttonStyle(.plain)
             .help("Colour board")
             .accessibilityLabel("Colour board")
             IconButton(title: "Pick a colour (⌃⌥⌘P)", symbol: "eyedropper") { store.pick() }
-            IconButton(title: "Contrast", symbol: "circle.lefthalf.filled", isOn: isShowing(.contrast)) { store.toggle(.contrast) }
+            IconButton(title: "Contrast", symbol: "circle.lefthalf.filled") { store.show(.contrast) }
             Spacer()
         }
     }
-
-    private func isShowing(_ tool: ColourTool) -> Bool { store.tool == tool && store.openDrawer == .colour }
 
     /// The app's own buttons, with the tools that work by themselves: red while they are on.
     private var footer: some View {
@@ -205,8 +203,8 @@ struct DrawerView: View {
                         .opacity(standsUp ? 0 : 1)
                         .frame(height: standsUp ? 0 : 4)
                     HStack {
-                        // Centred over a column, with its button still at the right.
-                        if standsUp { Spacer() }
+                        // Centred over a column. Colour has too much beside it for that.
+                        if standsUp, !(isOpen && drawer == .colour) { Spacer() }
                         Text(drawer.rawValue)
                             .font(.body.bold())
                             .foregroundStyle(isOpen ? titleColour : Brand.ink)
@@ -242,7 +240,7 @@ struct DrawerView: View {
                     case .sound: SoundDrawer()
                     }
                 }
-                .frame(height: Self.contentHeight)
+                .frame(height: Self.contentHeight, alignment: .top)
                 .transition(.opacity)
                 .onPreferenceChange(HeroScheme.self) { scheme in MainActor.assumeIsolated { heroScheme = scheme } }
             }
@@ -251,7 +249,7 @@ struct DrawerView: View {
 
     @ViewBuilder private var accessory: some View {
         if drawer == .colour {
-            FormatMenu().fixedSize().controlSize(.small)
+            ColourViews()
         } else if drawer == .clipboard, ClipStore.shared.isOn {
             if clearing {
                 HStack {

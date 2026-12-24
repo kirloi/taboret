@@ -19,6 +19,13 @@ public enum Contrast {
         ratio >= Level.aaa.rawValue ? "AAA" : ratio >= Level.aa.rawValue ? "AA" : ratio >= Level.large.rawValue ? "AA Large" : "Fail"
     }
 
+    public static func meaning(_ ratio: Double) -> String {
+        ratio >= Level.aaa.rawValue ? "Enhanced contrast: 7 or more. Good for any text."
+            : ratio >= Level.aa.rawValue ? "Good for body text: 4.5 or more. AAA asks for 7."
+            : ratio >= Level.large.rawValue ? "Only for text of 24 px or more, and for icons."
+            : "Under 3. Too close to read at any size."
+    }
+
     public enum Level: Double, CaseIterable, Sendable {
         /// Large text at AA, and interface parts.
         case large = 3

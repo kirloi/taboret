@@ -72,6 +72,15 @@ problems and delete confirmations are shown inside it.
 
 ## Dynamic Island
 
+- **Opening** uses a spring for each side: 0.44 s across and 0.38 s down, swinging a little
+  past the size. The content comes in 0.13 s later, from 86% and out of focus. Closing takes
+  0.30 and 0.26 s, without a swing. The timings follow Vorssaint's island (GPL-3.0, like this
+  app); the code is Taboret's own. With Reduce Motion on, it only fades.
+- **The window** grows before the pill and shrinks after it. The view inside is a fixed canvas
+  hung from the top centre, so the window's changes never move the pill.
+- **Order**: calendar, sound, Claude. The calendar stays while it is on; something just picked
+  or copied takes the place of the other two.
+
 - A borderless black panel above the menu bar. Nothing behind it is read. It is never larger
   than what is drawn, or it would take clicks meant for the menu bar.
 - Music and Spotify tell every app when a song changes (a distributed notification), so

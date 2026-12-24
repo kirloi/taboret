@@ -2,38 +2,105 @@ import SwiftUI
 import TaboretKit
 
 /// White on black whatever the Mac's appearance, as the camera's housing would be.
+///
+/// It opens like a drop: height leads, width follows, and both swing a little past their size.
+/// What is inside comes in later, small and out of focus. Closing is quicker and never swings.
 struct IslandView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let island = Island.shared
+    @State private var width: CGFloat = 0
+    @State private var height: CGFloat = 0
+    @State private var closedSize = CGSize.zero
+    @State private var openSize = CGSize.zero
+    /// The open side stays a moment after closing, to fade out.
+    @State private var holdsOpen = false
+    /// Whether the open side has come in.
+    @State private var isIn = false
 
     var body: some View {
-        VStack(spacing: 0) {
-            Group {
-                if island.isOpen { OpenIsland() } else { ClosedIsland() }
+        ZStack(alignment: .top) {
+            ClosedIsland()
+                .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
+                    let isFirst = closedSize == .zero
+                    closedSize = size
+                    if !island.isOpen { fit(size, isFirst ? nil : .spring(duration: 0.5, bounce: 0), isFirst ? nil : .spring(duration: 0.5, bounce: 0)) }
+                }
+                .blur(radius: island.isOpen ? 6 : 0)
+                .opacity(island.isOpen ? 0 : 1)
+                .animation(island.isOpen ? .easeIn(duration: 0.14) : .easeOut(duration: 0.22).delay(0.12), value: island.isOpen)
+                .accessibilityHidden(island.isOpen)
+            if holdsOpen {
+                OpenIsland()
+                    .fixedSize(horizontal: false, vertical: true)
+                    .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
+                        openSize = size
+                        if island.isOpen { grow(size) }
+                    }
+                    .scaleEffect(isIn || reduceMotion ? 1 : 0.86, anchor: .top)
+                    .blur(radius: isIn || reduceMotion ? 0 : 12)
+                    .opacity(isIn ? 1 : 0)
+                    .allowsHitTesting(island.isOpen)
             }
-            .background(.black, in: shape)
-            .overlay(shape.strokeBorder(.white.opacity(island.isOpen ? 0.12 : 0)))
-            .contentShape(shape)
-            .onTapGesture { island.open() }
-            // Beside a camera it grows from the very top; without one it floats inside the menu bar.
-            .padding(.top, Island.notch > 0 ? 0 : 3)
-            .onGeometryChange(for: CGSize.self) { $0.size } action: { island.drew($0) }
-            .animation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.8), value: island.isOpen)
-            .animation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.8), value: island.flash)
-            Spacer(minLength: 0)
         }
+        .frame(width: width, height: height, alignment: .top)
+        .background(.black)
+        .clipShape(IslandShape(isBesideCamera: Island.notch > 0))
+        .overlay { IslandShape(isBesideCamera: Island.notch > 0).stroke(.white.opacity(isIn ? 0.12 : 0)) }
+        .contentShape(IslandShape(isBesideCamera: Island.notch > 0))
+        .onTapGesture { island.open() }
+        // Beside a camera it grows from the very top; without one it floats inside the menu bar.
+        .padding(.top, Island.notch > 0 ? 0 : 3)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .foregroundStyle(.white)
+        .onChange(of: island.isOpen, initial: true) { island.isOpen ? open() : close() }
     }
 
-    private var shape: UnevenRoundedRectangle {
-        let radius: CGFloat = island.isOpen ? 24 : (Island.barHeight - 6) / 2, top = Island.notch > 0 ? 0 : radius
-        return UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: radius, bottomTrailingRadius: radius, topTrailingRadius: top)
+    private func open() {
+        holdsOpen = true
+        // Reopened while still closing, its size is already known and won't be told again.
+        if openSize != .zero { grow(openSize) }
+        // Late, so the shape has a head start on what it holds.
+        withAnimation(reduceMotion ? .easeOut(duration: 0.15) : .timingCurve(0.22, 1, 0.36, 1, duration: 0.5).delay(0.13)) { isIn = true }
+    }
+
+    private func close() {
+        guard holdsOpen else { return }
+        withAnimation(.easeIn(duration: 0.14)) { isIn = false }
+        fit(closedSize, .spring(duration: 0.30, bounce: 0), .spring(duration: 0.26, bounce: 0))
+        Task {
+            try? await Task.sleep(for: .milliseconds(320))
+            if !island.isOpen { holdsOpen = false; openSize = .zero }
+        }
+    }
+
+    private func grow(_ size: CGSize) {
+        // Beside a camera the closed pill can be the wider one, and opening never narrows it.
+        let size = CGSize(width: max(size.width, closedSize.width), height: size.height)
+        // Room for the swing, or the window would cut it.
+        fit(size, .spring(duration: 0.44, bounce: 0.26), .spring(duration: 0.38, bounce: 0.22), room: 24)
+    }
+
+    /// Each side has a spring of its own.
+    private func fit(_ size: CGSize, _ across: Animation?, _ down: Animation?, room: CGFloat = 0) {
+        island.makeRoom(for: CGSize(width: size.width + room, height: size.height + (Island.notch > 0 ? 0 : 3) + room))
+        withAnimation(reduceMotion ? nil : across) { width = size.width }
+        withAnimation(reduceMotion ? nil : down) { height = size.height }
+    }
+}
+
+/// A pill while it is low and a rounded card when tall, at every height between the two.
+private struct IslandShape: Shape {
+    let isBesideCamera: Bool
+
+    func path(in rect: CGRect) -> Path {
+        let radius = max(0, min(26, rect.height / 2, rect.width / 2)), top = isBesideCamera ? 0 : radius
+        return Path(roundedRect: rect, cornerRadii: .init(topLeading: top, bottomLeading: radius, bottomTrailing: radius, topTrailing: top), style: .continuous)
     }
 }
 
 // MARK: Closed
 
+/// First the calendar, which never leaves while it is on, then sound, then Claude.
 private struct ClosedIsland: View {
     private let island = Island.shared
     private let playing = NowPlaying.shared
@@ -42,8 +109,9 @@ private struct ClosedIsland: View {
     var body: some View {
         // The time to an event changes by itself, so this is drawn again twice a minute.
         TimelineView(.periodic(from: .now, by: 30)) { time in
-            HStack(spacing: 8) {
-                if let flash = island.flash { flashing(flash) } else { ambient(time.date) }
+            BesideCamera(gap: Island.notch) {
+                HStack(spacing: 8) { if island.showsCalendar { agenda(time.date) } else { first } }
+                HStack(spacing: 8) { if island.showsCalendar { first }; second }
             }
             .font(.system(size: 12, weight: .medium))
             .lineLimit(1)
@@ -53,47 +121,82 @@ private struct ClosedIsland: View {
         }
     }
 
-    @ViewBuilder private func flashing(_ flash: Island.Flash) -> some View {
-        switch flash {
-        case .colour(let colour, let text):
-            Circle().fill(Color(colour)).strokeBorder(.white.opacity(0.3)).frame(width: 14, height: 14)
-            Color.clear.frame(width: Island.notch, height: 1)
-            Text(text).font(.system(size: 12, weight: .medium, design: .monospaced)).frame(maxWidth: 220)
-        case .clip(let text, let symbol):
-            Image(systemName: symbol)
-            Color.clear.frame(width: Island.notch, height: 1)
-            Text(text).frame(maxWidth: 220)
-        }
+    /// What has just happened takes the place of what goes on, but never the calendar's.
+    @ViewBuilder private var first: some View {
+        if let flash = island.flash { flashing(flash) } else { sound }
     }
 
-    @ViewBuilder private func ambient(_ now: Date) -> some View {
-        let soon = island.showsCalendar ? Agenda.soon(AgendaStore.shared.events, now: now) : nil
-        let next = island.showsCalendar ? Agenda.next(AgendaStore.shared.events, now: now, calendar: .current) : nil
-        if let track = playing.track {
-            Cover(size: 18)
-            Text(track.title).frame(maxWidth: 160, alignment: .leading).fixedSize(horizontal: true, vertical: false)
-            if !track.isPlaying { Image(systemName: "pause.fill").font(.system(size: 9)).foregroundStyle(.secondary) }
-        } else if let other = playing.others.first {
-            if let icon = other.icon { Image(nsImage: icon).resizable().frame(width: 18, height: 18).accessibilityHidden(true) }
-            // Its name gives way to an event.
-            if next == nil { Text(other.name) }
-            SoundMark(isPlaying: other.isPlaying)
-        } else if island.showsCalendar, next == nil, soon == nil {
-            Text(now.formatted(.dateTime.weekday(.abbreviated).day())).foregroundStyle(.secondary)
-        }
-        if Island.notch > 0 { Color.clear.frame(width: Island.notch, height: 1) }
-        if let event = soon ?? next {
-            Circle().fill(Color(event.colour)).frame(width: 8, height: 8)
-            if soon == nil { Text(event.start.formatted(date: .omitted, time: .shortened)).monospacedDigit().foregroundStyle(.secondary) }
-            Text(soon == nil ? event.title : "\(event.title) in \(max(1, Int((event.start.timeIntervalSince(now) / 60).rounded(.up)))) min").frame(maxWidth: 200)
-        }
-        if let longest = claude.tasks.first {
+    @ViewBuilder private var second: some View {
+        if island.flash == nil, let longest = claude.tasks.first {
             HStack(spacing: 5) {
                 ClaudeMark(isWaiting: claude.tasks.contains(where: \.isWaiting))
                 if claude.tasks.count > 1 { Text("\(claude.tasks.count)") }
                 Running(since: longest.since)
             }
         }
+    }
+
+    @ViewBuilder private func flashing(_ flash: Island.Flash) -> some View {
+        switch flash {
+        case .colour(let colour, let text):
+            Circle().fill(Color(colour)).strokeBorder(.white.opacity(0.3)).frame(width: 14, height: 14)
+            Text(text).font(.system(size: 12, weight: .medium, design: .monospaced)).frame(maxWidth: 200)
+        case .clip(let text, let symbol):
+            Image(systemName: symbol)
+            Text(text).frame(maxWidth: 200)
+        }
+    }
+
+    /// The event about to start, or today's next, or just the day.
+    @ViewBuilder private func agenda(_ now: Date) -> some View {
+        let events = AgendaStore.shared.events
+        if let soon = Agenda.soon(events, now: now) {
+            Circle().fill(Color(soon.colour)).frame(width: 8, height: 8)
+            Text(soon.title).frame(maxWidth: 160)
+            Text("in \(max(1, Int((soon.start.timeIntervalSince(now) / 60).rounded(.up)))) min").monospacedDigit().foregroundStyle(.secondary)
+        } else if let next = Agenda.next(events, now: now, calendar: .current) {
+            Circle().fill(Color(next.colour)).frame(width: 8, height: 8)
+            Text(next.start.formatted(date: .omitted, time: .shortened)).monospacedDigit().foregroundStyle(.secondary)
+            Text(next.title).frame(maxWidth: 160)
+        } else {
+            Text(now.formatted(.dateTime.weekday(.abbreviated).day()))
+        }
+    }
+
+    /// Beside the calendar there is only room for who is playing.
+    @ViewBuilder private var sound: some View {
+        if let track = playing.track {
+            Cover(size: 18)
+            Text(track.title).frame(maxWidth: island.showsCalendar ? 110 : 160)
+            SoundMark(isPlaying: track.isPlaying)
+        } else if let other = playing.others.first {
+            if let icon = other.icon { Image(nsImage: icon).resizable().frame(width: 18, height: 18).accessibilityLabel(other.name) }
+            if !island.showsCalendar { Text(other.name) }
+            SoundMark(isPlaying: other.isPlaying)
+        }
+    }
+}
+
+/// Two groups in a row. Where the screen has a camera both get the same width, so that the
+/// gap between them falls on it.
+private struct BesideCamera: Layout {
+    let gap: CGFloat
+
+    private func widths(_ subviews: Subviews) -> [CGFloat] {
+        let own = subviews.map { $0.sizeThatFits(.unspecified).width }
+        return gap > 0 ? own.map { _ in own.max() ?? 0 } : own
+    }
+    private func space(_ widths: [CGFloat]) -> CGFloat { gap > 0 ? gap + 16 : widths.contains(0) ? 0 : 10 }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let widths = widths(subviews)
+        return CGSize(width: widths.reduce(0, +) + space(widths), height: subviews.map { $0.sizeThatFits(.unspecified).height }.max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard subviews.count == 2 else { return }
+        subviews[0].place(at: CGPoint(x: bounds.minX, y: bounds.midY), anchor: .leading, proposal: .unspecified)
+        subviews[1].place(at: CGPoint(x: bounds.maxX, y: bounds.midY), anchor: .trailing, proposal: .unspecified)
     }
 }
 
@@ -160,10 +263,10 @@ private struct OpenIsland: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             if Island.notch > 0 { Color.clear.frame(height: Island.barHeight - 14) }
+            if island.showsCalendar { MonthView() }
             if let track = playing.track { music(track) }
             ForEach(playing.others.prefix(3)) { sound($0) }
             if !claude.tasks.isEmpty { tasks }
-            if island.showsCalendar { MonthView() }
             if island.showsTaboret { taboret }
         }
         .padding(16)

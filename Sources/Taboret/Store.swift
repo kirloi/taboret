@@ -105,9 +105,8 @@ final class Store {
         catch { problem = "Your palettes couldn't be saved: \(error.localizedDescription)" }
     }
 
-    /// Shows a tool, or the palettes again when it is already in view.
-    func toggle(_ wanted: ColourTool) {
-        tool = tool == wanted && openDrawer == .colour ? nil : wanted
+    func show(_ wanted: ColourTool) {
+        tool = wanted
         openDrawer = .colour
     }
 
@@ -131,6 +130,7 @@ final class Store {
                 guard let c = picked?.usingColorSpace(.sRGB) else { return }
                 let colour = Colour(red: c.redComponent, green: c.greenComponent, blue: c.blueComponent)
                 self.library.remember(colour)
+                if then == nil { self.chosen = colour }
                 if then == nil, let active = self.library.activePalette { self.add(colour, to: active) }
                 self.copy(colour)
                 then?(colour)

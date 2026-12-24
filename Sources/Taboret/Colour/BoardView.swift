@@ -9,16 +9,7 @@ struct BoardView: View {
         @Bindable var store = store
         let value = store.board
         VStack(spacing: 0) {
-            ColourHero(colour: value.colour, height: 84) {
-                IconButton(title: "Copy", symbol: "doc.on.doc", size: 22) {
-                    store.library.remember(value.colour)
-                    store.copy(value.colour)
-                }
-                IconButton(title: "Pick from the screen", symbol: "eyedropper", size: 22) {
-                    store.pick { store.board = HSL($0, keeping: store.board) }
-                }
-                addMenu
-            }
+            ColourBanner(colour: value.colour) { store.pick { store.board = HSL($0, keeping: store.board) } }
             controls(value)
         }
     }
@@ -27,7 +18,7 @@ struct BoardView: View {
         @Bindable var store = store
         return VStack(spacing: 11) {
             // The marker may stand out at the edges, so only the fills are rounded.
-            ColourSquare(value: $store.board).frame(height: 128).clipShape(.rect(cornerRadius: 11))
+            ColourSquare(value: $store.board).frame(height: 116).clipShape(.rect(cornerRadius: 11))
 
             VStack(spacing: 7) {
                 slider("H", "Hue", $store.board.hue, top: 360, stops: stride(from: 0.0, through: 360, by: 60).map {
@@ -61,25 +52,6 @@ struct BoardView: View {
             GradientSlider(name: name, value: value, top: top, colours: stops.map(\.colour), thumb: store.board.colour)
             NumberField(name: name, value: value, scale: top == 1 ? 100 : 1)
         }
-    }
-
-    private var addMenu: some View {
-        Menu {
-            ForEach(store.library.palettes.filter { !$0.isLocked }) { palette in
-                Button(palette.name) { store.add(store.board.colour, to: palette.id) }
-            }
-            Divider()
-            Button("New Palette") {
-                let colour = store.board.colour
-                store.addPalette(Palette(name: "New palette", swatches: [Swatch(name: ColourNames.name(for: colour), colour: colour)]))
-            }
-        } label: {
-            Image(systemName: "plus").font(.system(size: 12)).frame(width: 28, height: 28).contentShape(.circle)
-        }
-        .buttonStyle(.plain)
-        .menuIndicator(.hidden)
-        .help("Add to a palette")
-        .accessibilityLabel("Add to a palette")
     }
 }
 

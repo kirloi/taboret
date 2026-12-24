@@ -18,7 +18,7 @@
 - Sound drawer: output, volume and a volume per app.
 - Smooth scrolling for wheel mice.
 - Switches for the clipboard, windows and mouse at the foot of the cabinet.
-- Dynamic Island: music, picked colours and clips, Claude Code sessions, and the month with your events.
+- Dynamic Island: your next event and the month, music, picked colours and clips, and Claude Code sessions.
 - Opening at login, and a list of permissions with a way to each one’s page.
 - The logo, as the app’s icon and in the menu bar, there in colour or in black and white.
 
