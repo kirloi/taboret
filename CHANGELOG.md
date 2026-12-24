@@ -2,8 +2,13 @@
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-24
+
+### Added
+- Smooth scrolling by app: leave some out, smooth only the ones you choose, or give one its own distance, glide and direction.
+
 ### Changed
-- The download is a disk image, with what to do the first time written in it.
+- The download is a disk image with a new look, and what to do the first time written in it.
 
 ## [1.0.1] - 2026-12-24
 
