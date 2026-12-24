@@ -91,7 +91,10 @@ problems and delete confirmations are shown inside it.
   or copied takes the place of the other two.
 
 - A borderless black panel above the menu bar. Nothing behind it is read. It is never larger
-  than what is drawn, or it would take clicks meant for the menu bar.
+  than what is drawn, or it would take clicks meant for the menu bar. `fullScreenNone` keeps
+  it off full screen spaces, where macOS would otherwise show it.
+- The sound mark is drawn three times a second. The symbol's own animation redraws the island
+  sixty times a second for as long as something plays, some 5% of a core against under 1%.
 - Music and Spotify tell every app when a song changes (a distributed notification), so
   no private API is used. For any other app macOS only says that it is playing, not what:
   Core Audio is asked every two seconds, and the pause button presses the keyboard’s play key.

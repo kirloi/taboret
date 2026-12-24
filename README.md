@@ -57,7 +57,7 @@ The output, its volume, and a volume for each app that is playing.
 ### Dynamic Island
 
 In Settings, off until you turn it on. A solid black pill at the top of the screen, which
-opens when you point at it or, if you prefer, with a click. In this order, it shows your next
+opens when you point at it or, if you prefer, with a click. It never shows over a full screen app. In this order, it shows your next
 event of the day, the music or app that is playing, and how long your Claude Code sessions have
 been working, with the colours and clips you have just taken. Open, it has the month and the
 day's events from Calendar. Each part has its own switch.

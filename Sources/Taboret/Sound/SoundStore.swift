@@ -86,10 +86,13 @@ final class SoundStore {
 
     func refreshApps() {
         let me = ProcessInfo.processInfo.processIdentifier
-        let running = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy != .prohibited && $0.bundleIdentifier != nil }
+        // Only looked up once something plays: this runs every two seconds.
+        lazy var running = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy != .prohibited && $0.bundleIdentifier != nil }
         var found: [String: App] = [:]
         for process in AudioObject.list(AudioObject.system, kAudioHardwarePropertyProcessObjectList) {
             guard let pid = AudioObject.get(process, kAudioProcessPropertyPID, or: pid_t(0)), pid != me else { continue }
+            let plays = AudioObject.get(process, kAudioProcessPropertyIsRunningOutput, or: UInt32(0)) == 1
+            guard plays || !gains.isEmpty else { continue }
             let bundle = AudioObject.string(process, kAudioProcessPropertyBundleID) ?? ""
             // Browsers play from a helper: "net.example.browser.helper" belongs to "net.example.browser".
             // Safari's sound comes from a helper with a name and a place of its own.
@@ -97,9 +100,8 @@ final class SoundStore {
             let owner = safari ?? running.first { $0.processIdentifier == pid }
                 ?? running.filter { bundle.hasPrefix($0.bundleIdentifier! + ".") }.max { $0.bundleIdentifier!.count < $1.bundleIdentifier!.count }
             guard let owner, let id = owner.bundleIdentifier else { continue }
-            let plays = AudioObject.get(process, kAudioProcessPropertyIsRunningOutput, or: UInt32(0)) == 1
             guard plays || gains[id] != nil else { continue }
-            found[id, default: App(id: id, name: owner.localizedName ?? id, icon: owner.icon, processes: [])].processes.append(process)
+            found[id, default: App(id: id, name: owner.localizedName ?? id, icon: apps.first { $0.id == id }?.icon ?? owner.icon, processes: [])].processes.append(process)
             if plays { found[id]?.isPlaying = true }
         }
         for id in found.keys { found[id]?.processes.sort() }

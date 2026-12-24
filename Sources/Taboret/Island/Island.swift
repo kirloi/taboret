@@ -108,9 +108,9 @@ final class Island {
     }
 
     private func makePanel() {
-        // Above the menu bar, on every desktop.
+        // Above the menu bar, on every desktop. Without the last option macOS shows it over full screen apps too.
         let panel = NSPanel.overlay(level: NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.mainMenuWindow)) + 3),
-                                    on: [.canJoinAllSpaces, .stationary, .ignoresCycle])
+                                    on: [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenNone])
         panel.becomesKeyOnlyIfNeeded = true
         panel.appearance = NSAppearance(named: .darkAqua)
         let host = ClickThroughHost(rootView: AnyView(IslandView().environment(Store.shared)))

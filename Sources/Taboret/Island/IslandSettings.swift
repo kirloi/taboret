@@ -14,7 +14,7 @@ struct IslandSettings: View {
             .disabled(!island.isOn)
             .opacity(island.isOn ? 1 : 0.5)
             AppShortcutRow(action: .island, title: "Shortcut to open it")
-            Text("A black pill at the top of the screen. With nothing to show, it goes away. It is always solid black and never sees your screen.")
+            Text("A black pill at the top of the screen. With nothing to show, or over a full screen app, it goes away. It is always solid black and never sees your screen.")
                 .explains(.callout)
         }
         Card(title: "What it shows", symbol: "checklist") {

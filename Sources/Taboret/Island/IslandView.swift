@@ -201,12 +201,25 @@ private struct BesideCamera: Layout {
 }
 
 private struct SoundMark: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let isPlaying: Bool
 
     var body: some View {
-        Image(systemName: isPlaying ? "waveform" : "pause.fill").foregroundStyle(.secondary)
-            .symbolEffect(.variableColor.iterative, isActive: isPlaying)
-            .accessibilityLabel(isPlaying ? "Playing" : "Quiet")
+        Group {
+            if isPlaying {
+                // Drawn three times a second. The symbol's own animation draws sixty, for as long as the music lasts.
+                TimelineView(.periodic(from: .now, by: reduceMotion ? 3600 : 0.3)) { time in
+                    let step = Int((time.date.timeIntervalSinceReferenceDate / 0.3).rounded()) % 5
+                    Image(systemName: "waveform", variableValue: reduceMotion ? 1 : Double(step + 1) / 5)
+                        // Or the symbol fades from step to step by itself, at sixty again.
+                        .transaction { $0.disablesAnimations = true; $0.animation = nil }
+                }
+            } else {
+                Image(systemName: "pause.fill")
+            }
+        }
+        .foregroundStyle(.secondary)
+        .accessibilityLabel(isPlaying ? "Playing" : "Quiet")
     }
 }
 
