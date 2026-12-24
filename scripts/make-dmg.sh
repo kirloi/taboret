@@ -11,7 +11,7 @@ mkdir -p "$WORK/stage/.background" "$WORK/mounted"
 
 ditto "dist/$NAME.app" "$WORK/stage/$NAME.app"
 ln -s /Applications "$WORK/stage/Applications"
-cp assets/dmg/background.tiff "$WORK/stage/.background/"
+cp assets/dmg/kirloi-apps.tiff "$WORK/stage/.background/"
 cp assets/dmg/layout "$WORK/stage/.DS_Store"
 cp assets/dmg/disk.icns "$WORK/stage/.VolumeIcon.icns"
 hdiutil create -quiet -srcfolder "$WORK/stage" -volname "$NAME" -fs HFS+ -format UDRW "$WORK/open.dmg"

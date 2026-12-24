@@ -6,6 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 NAME="Taboret"
 WORK=".build/dmg-art/$(date +%Y%m%d.%H%M%S)"
+# The picture has a name of its own: Finder looks for it by name, and would take the one of another disk that is open.
 mkdir -p "$WORK/icon.iconset" "$WORK/stage/.background"
 
 swift - "$NAME" "$WORK" <<'SWIFT'
@@ -13,36 +14,32 @@ import SwiftUI
 
 let name = CommandLine.arguments[1], work = URL(filePath: CommandLine.arguments[2])
 let mark = NSImage(contentsOfFile: "assets/dmg/kirloi.svg")!
-// Finder writes the names in black or in white: on this red both can be read.
-let red = Color(.sRGB, red: 0xE0 / 255, green: 0x27 / 255, blue: 0x1D / 255)
+let header = NSImage(contentsOfFile: "assets/dmg/header.svg")!
+// kirloi's own. Over a picture Finder writes the names in black, which reads well on it.
+let red = Color(.sRGB, red: 1, green: 0, blue: 0x2B / 255)
 let ink = Color(.sRGB, red: 0x1D / 255, green: 0x1D / 255, blue: 0x1F / 255)
 
+// The window's size without its title, and the places of things in it, from dmg-visuals.sketch.
 struct Background: View {
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .top) {
-                Text("Drag \(name) to Applications").font(.system(size: 28, weight: .bold)).tracking(-0.5)
-                Spacer()
-                Image(nsImage: mark).resizable().scaledToFit().frame(height: 34)
-            }
-            .foregroundStyle(.white)
-            Image(systemName: "arrow.right").font(.system(size: 40, weight: .bold)).foregroundStyle(.white)
-                .frame(maxWidth: .infinity).frame(height: 196)
-            VStack(alignment: .leading, spacing: 5) {
-                Text("The first time you open it").font(.system(size: 14, weight: .bold))
+        ZStack(alignment: .topLeading) {
+            red
+            Color.white.frame(height: 142)
+            Image(nsImage: header).resizable().frame(width: 820, height: 142)
+            Image(systemName: "arrow.right").font(.system(size: 40, weight: .light)).foregroundStyle(.white)
+                .position(x: 399, y: 262)
+            VStack(alignment: .leading, spacing: 6) {
+                Text("The first time you open it").font(.system(size: 16, weight: .bold))
                 Text("macOS will say it can’t check \(name). Press **Done**, then go to System Settings, Privacy & Security, and press **Open Anyway**. You only do this once.")
-                    .font(.system(size: 13)).lineSpacing(2).fixedSize(horizontal: false, vertical: true)
+                    .font(.system(size: 14.5)).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
             }
             .foregroundStyle(ink)
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.white, in: .rect(cornerRadius: 14))
-            Spacer()
+            .padding(.horizontal, 18)
+            .frame(width: 662, height: 100, alignment: .leading)
+            .background(.white, in: .rect(cornerRadius: 16))
+            .offset(x: 68, y: 379)
         }
-        .padding(24)
-        // Finder makes the window as large as this. The room at the foot is for its path bar.
-        .frame(width: 640, height: 384)
-        .background(red)
+        .frame(width: 820, height: 527)
         .environment(\.colorScheme, .light)
     }
 }
@@ -74,13 +71,13 @@ MainActor.assumeIsolated {
 }
 SWIFT
 iconutil -c icns "$WORK/icon.iconset" -o assets/dmg/disk.icns
-tiffutil -cathidpicheck "$WORK/background.png" "$WORK/background@2x.png" -out assets/dmg/background.tiff
+tiffutil -cathidpicheck "$WORK/background.png" "$WORK/background@2x.png" -out assets/dmg/kirloi-apps.tiff
 
 # An image with nothing but stand-ins, for Finder to arrange. Its own path ends up in the
 # layout, so it is made where the path says nothing about this Mac.
 [ ! -e "/Volumes/$NAME" ] || { echo "Eject $NAME first" >&2; exit 1; }
 PLACE="$(mktemp -d /private/tmp/dmg.XXXXXX)"
-cp assets/dmg/background.tiff "$WORK/stage/.background/"
+cp assets/dmg/kirloi-apps.tiff "$WORK/stage/.background/"
 mkdir "$WORK/stage/$NAME.app"
 ln -s /Applications "$WORK/stage/Applications"
 hdiutil create -quiet -srcfolder "$WORK/stage" -volname "$NAME" -fs HFS+ -format UDRW "$PLACE/$NAME.dmg"
@@ -92,16 +89,16 @@ tell application "Finder" to tell disk "$NAME"
         set current view to icon view
         set toolbar visible to false
         set statusbar visible to false
-        set bounds to {300, 200, 940, 616}
+        set bounds to {300, 200, 1120, 759}
     end tell
     tell icon view options of container window
         set arrangement to not arranged
-        set icon size to 112
-        set text size to 13
-        set background picture to POSIX file "/Volumes/$NAME/.background/background.tiff"
+        set icon size to 128
+        set text size to 14
+        set background picture to POSIX file "/Volumes/$NAME/.background/kirloi-apps.tiff"
     end tell
-    set position of item "$NAME.app" to {170, 150}
-    set position of item "Applications" to {470, 150}
+    set position of item "$NAME.app" to {229, 260}
+    set position of item "Applications" to {568, 260}
     update without registering applications
     delay 2
     close
@@ -109,7 +106,31 @@ end tell
 APPLESCRIPT
 sync
 for _ in 1 2 3 4 5 6 7 8 9 10; do [ -s "/Volumes/$NAME/.DS_Store" ] && break; sleep 1; done
-# Finder also notes which disk of this Mac the image was on. Nobody needs to know.
-perl -pe 's/[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}/00000000-0000-0000-0000-000000000000/g' "/Volumes/$NAME/.DS_Store" > assets/dmg/layout
+# Finder also notes which disk of this Mac the image was on, and whether tabs were in view:
+# nobody needs to know the first, and the second takes room from the window.
+python3 - "/Volumes/$NAME/.DS_Store" assets/dmg/layout <<'PYTHON'
+import plistlib, re, sys
+data = bytearray(open(sys.argv[1], "rb").read())
+data = bytearray(re.sub(rb"[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}", b"00000000-0000-0000-0000-000000000000", data))
+at = 0
+while (at := data.find(b"bwspblob", at)) >= 0:
+    start = at + 12
+    plist = data[start:start + int.from_bytes(data[at + 8:start], "big")]
+    if plistlib.loads(plist).get("ShowTabView"):
+        # The only true in it: turned over in place, so that nothing else moves.
+        for i in (i for i, byte in enumerate(plist) if byte == 9):
+            tried = plist[:i] + b"\x08" + plist[i + 1:]
+            try:
+                read = plistlib.loads(tried)
+            except Exception:
+                continue
+            if read == {**plistlib.loads(plist), "ShowTabView": False}:
+                data[start:start + len(plist)] = tried
+                break
+        else:
+            sys.exit("The tab bar can't be turned off in the layout")
+    at = start
+open(sys.argv[2], "wb").write(data)
+PYTHON
 hdiutil detach -quiet "/Volumes/$NAME"
 echo "Drew assets/dmg"
