@@ -25,11 +25,20 @@ struct CabinetView: View {
     @Bindable private var manager = WindowManager.shared
     @Bindable private var mouse = MouseStore.shared
     @Bindable private var island = Island.shared
+    private let updates = Updates.shared
 
     var body: some View {
         VStack(spacing: 6) {
             quickTools
-            if let problem = store.problem { banner(problem) }
+            if let problem = store.problem {
+                banner(problem) { Button("OK") { store.problem = nil } }
+            }
+            if let version = updates.available {
+                banner("Taboret \(version) is available.") {
+                    Button("Later") { updates.later() }
+                    Button("Download…") { updates.download() }.help("Opens the download page in your browser")
+                }
+            }
             if isWindow { HStack(spacing: 6) { drawers } } else { drawers }
             footer
         }
@@ -95,10 +104,10 @@ struct CabinetView: View {
     }
 
     // Shown in the panel: an alert would close the menu bar window under it.
-    private func banner(_ text: String) -> some View {
-        HStack(alignment: .top) {
+    private func banner(_ text: String, @ViewBuilder buttons: () -> some View) -> some View {
+        HStack(alignment: .firstTextBaseline) {
             Text(text).font(.callout).frame(maxWidth: .infinity, alignment: .leading)
-            Button("OK") { store.problem = nil }
+            buttons()
         }
         .padding(10)
         .background(Brand.card, in: .rect(cornerRadius: 14))

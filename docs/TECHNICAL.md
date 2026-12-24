@@ -124,6 +124,15 @@ your Mac:
 It is worth nothing on other Macs: to give the app to others without a warning, an Apple
 Developer ID is needed.
 
+## Updates
+
+- `UpdateCheck` asks GitHub's API for the latest release: at most once a day, only with the
+  switch on, or when **Check Now** is clicked. No cookies, no cache, no redirects, and the only
+  name it gives is `Taboret`. Only digits and dots are taken from the answer.
+- A release is a tag `v<version>` equal to `VERSION`, with the app zipped. Without one GitHub
+  answers 404, which counts as having the latest.
+- Taboret opens the download page and stops there: it never replaces itself.
+
 ## Files
 
 - The library is one JSON file. If it can't be read it is renamed and kept, never
@@ -134,6 +143,7 @@ Developer ID is needed.
 
 ## Privacy
 
-`PrivacyTests` fails if the source mentions a networking or screen capture API.
+`PrivacyTests` fails if the source mentions a screen capture API, or a networking one outside
+`UpdateCheck.swift`.
 It is a guard against mistakes, not a proof: macOS itself is what stops the app from
 capturing the screen without permission.

@@ -68,6 +68,7 @@ final class Store {
         WindowManager.shared.update()
         MouseStore.shared.update()
         Island.shared.update()
+        Updates.shared.watch()
         let refused = AppAction.allCases.filter(Shortcuts.shared.refused.contains).map(\.title)
         if !refused.isEmpty {
             problem = "Something else already has the shortcut for \(refused.formatted(.list(type: .and))). Choose another in Settings, Shortcuts."

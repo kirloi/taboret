@@ -129,9 +129,10 @@ private struct GeneralSettings: View {
             LoginSwitch()
             Text("Starts in the menu bar, without opening the window.").font(.caption).foregroundStyle(.secondary)
         }
+        UpdateSettings()
         Card(title: "Privacy", symbol: "lock.shield") {
             PermissionList()
-            Text("Turning one off stops Taboret using it at once and gives it back to macOS. No network, and Taboret never sees your screen: macOS draws the loupe and hands over only the colour you choose.")
+            Text("Turning one off stops Taboret using it at once and gives it back to macOS. Taboret never sees your screen: macOS draws the loupe and hands over only the colour you choose.")
                 .explains()
         }
     }

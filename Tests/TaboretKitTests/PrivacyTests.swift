@@ -1,14 +1,15 @@
 import Foundation
 import Testing
 
-/// The promise in the README, checked against the source: no network, no screen capture.
+/// The promise in the README, checked against the source: no screen capture, and
+/// no network outside the update check.
 @Suite struct PrivacyTests {
     static let forbidden = [
-        "URLSession", "import Network", "NWConnection", "import WebKit", "CFSocket",
+        "URLSession", "URLRequest", "contentsOf: URL(string", "import Network", "NWConnection", "import WebKit", "CFSocket",
         "ScreenCaptureKit", "CGWindowListCreateImage", "CGDisplayCreateImage", "CGDisplayStream",
     ]
 
-    @Test func sourceUsesNoNetworkOrScreenCapture() throws {
+    @Test func onlyTheUpdateCheckGoesOnline() throws {
         let sources = URL(filePath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent().appending(path: "Sources")
         let files = try #require(FileManager.default.enumerator(at: sources, includingPropertiesForKeys: nil))
@@ -16,7 +17,8 @@ import Testing
         #expect(!files.isEmpty)
         for file in files {
             let text = try String(contentsOf: file, encoding: .utf8)
-            for word in Self.forbidden {
+            let isUpdateCheck = file.lastPathComponent == "UpdateCheck.swift"
+            for word in Self.forbidden where !(isUpdateCheck && word.hasPrefix("URL")) {
                 #expect(!text.contains(word), "\(file.lastPathComponent) uses \(word)")
             }
         }

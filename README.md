@@ -69,8 +69,11 @@ are left alone.
 
 ## Privacy
 
-No network, no tracking, no screen recording.
+No tracking, no screen recording, and no network unless you ask for it.
 
+- **Updates**: off until you turn it on in Settings, General. Then Taboret asks GitHub once a
+  day whether there is a new version, without saying anything about you, and shows a link. It
+  downloads nothing by itself. This is the only time it goes online.
 - **Colours** are picked with the macOS loupe, so Taboret never sees your screen.
 - **The clipboard** is read only while its history is on. macOS may ask you to allow it.
   What password managers mark as secret is never kept, and you can exclude apps.

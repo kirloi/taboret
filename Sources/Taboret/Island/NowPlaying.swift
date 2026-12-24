@@ -144,7 +144,7 @@ final class NowPlaying {
         }
     }
 
-    /// Spotify gives only a web address for its covers, and Taboret uses no network.
+    /// Spotify gives only a web address for its covers, and Taboret goes online only to look for updates.
     private func loadCover(of song: Track) {
         Task {
             guard let answer = await run("tell application id \"\(Player.music.rawValue)\" to get raw data of artwork 1 of current track"),
