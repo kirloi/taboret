@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Changed
+- The download is a disk image, with what to do the first time written in it.
+
 ## [1.0.1] - 2026-12-24
 
 ### Added

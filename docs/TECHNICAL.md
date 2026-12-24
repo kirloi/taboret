@@ -124,12 +124,21 @@ your Mac:
 It is worth nothing on other Macs: to give the app to others without a warning, an Apple
 Developer ID is needed.
 
+## The disk image
+
+- `scripts/make-dmg.sh` packs `dist/Taboret.app` into a `.dmg`, with nothing but macOS's tools.
+- Its look is in `assets/dmg`: background, disk icon, and `layout`, which is the `.DS_Store`
+  where Finder keeps the window's size and the places of the icons. `scripts/make-dmg-art.sh`
+  makes all three again, and takes this Mac's disk identifier out of the last one.
+- The background is a red on which Finder's names read in black and in white: which one it
+  uses isn't ours to choose.
+
 ## Updates
 
 - `UpdateCheck` asks GitHub's API for the latest release: at most once a day, only with the
   switch on, or when **Check Now** is clicked. No cookies, no cache, no redirects, and the only
   name it gives is `Taboret`. Only digits and dots are taken from the answer.
-- A release is a tag `v<version>` equal to `VERSION`, with the app zipped. Without one GitHub
+- A release is a tag `v<version>` equal to `VERSION`, with the disk image. Without one GitHub
   answers 404, which counts as having the latest.
 - Taboret opens the download page and stops there: it never replaces itself.
 

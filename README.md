@@ -7,8 +7,8 @@ A small macOS app for designers: colour first, and the everyday tools in the sam
 **[Download Taboret](https://github.com/kirloi/taboret/releases/latest)**, free and open source,
 for Apple silicon and macOS 26 or later.
 
-It isn’t signed with an Apple developer certificate: move it to Applications, open it once, then
-go to System Settings, Privacy & Security, and press **Open Anyway**.
+Open the disk image and drag Taboret to Applications. It isn’t signed with an Apple developer
+certificate, so the first time macOS stops it: press Done, go to System Settings, Privacy & Security, and press **Open Anyway**.
 
 ## What it does
 
