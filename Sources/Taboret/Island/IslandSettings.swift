@@ -16,13 +16,14 @@ struct IslandSettings: View {
             }
             .disabled(!island.isOn)
             .opacity(island.isOn ? 1 : 0.5)
+            AppShortcutRow(action: .island, title: "Shortcut to open it")
             Text("A black pill at the top of the screen. With nothing to show, it goes away. It is always solid black and never sees your screen.")
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
         Card(title: "What it shows", symbol: "checklist") {
             part("Music and sound", "The song in Music or Spotify, and any other app that is playing, such as Safari. macOS asks before Taboret can pause a song or show its cover.",
                  Binding(get: { island.showsMusic }, set: { island.showsMusic = $0 }))
-            if island.showsMusic, NowPlaying.shared.isRefused {
+            if island.showsMusic, NowPlaying.shared.isRefused || Permissions.shared.isOff(.automation) {
                 BlockedNote(text: "macOS is blocking the controls and the cover.", permission: .automation)
             }
             part("Taboret", "The colours you pick and, while the clipboard history is on, what you copy.",

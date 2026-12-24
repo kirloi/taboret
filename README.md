@@ -29,6 +29,8 @@ icon can be in colour or in black and white.
 | ⌃⌥⌘O | Pick several, until Esc |
 | ⌃⌥⌘V | Clipboard history |
 
+Settings, Shortcuts has these, the windows’ and more that start empty: change any of them.
+
 ### Clipboard
 
 Off until you turn it on. Keeps text, links, colours, images and files, 10 to 100 of
@@ -81,7 +83,8 @@ No network, no tracking, no screen recording.
 - **Calendars** is asked for only if the island shows your events. Taboret only reads them.
 - **Claude** needs no permission: the island reads each session’s status file in
   `~/.claude/sessions` (its name, state and time), never the conversations.
-- Settings, General lists every permission with a way to its page, where you can take it back.
+- Settings, General has a switch for every permission. Off, Taboret stops using it at once
+  and hands it back to macOS.
 - Everything stays in `~/Library/Application Support/Taboret`. The clipboard history is
   readable only by your user, but it isn't encrypted.
 

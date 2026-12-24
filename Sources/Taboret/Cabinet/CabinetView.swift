@@ -66,7 +66,7 @@ struct CabinetView: View {
             .buttonStyle(.plain)
             .help("Colour board")
             .accessibilityLabel("Colour board")
-            IconButton(title: "Pick a colour (⌃⌥⌘P)", symbol: "eyedropper") { store.pick() }
+            IconButton(title: Shortcuts.shared.tip("Pick a colour", .pick), symbol: "eyedropper") { store.pick() }
             IconButton(title: "Contrast", symbol: "circle.lefthalf.filled") { store.show(.contrast) }
             Spacer()
         }

@@ -87,7 +87,7 @@ struct WindowSettings: View {
             ZoneCanvas(cells: zone.cells) { cells in change(zone.id) { $0.cells = cells; $0.size = nil } }
             VStack(alignment: .leading, spacing: 8) {
                 TextField("Name", text: Binding(get: { zone.name }, set: { new in change(zone.id) { $0.name = new } })).fieldBox()
-                field(.zone(zone.id))
+                WindowShortcutField(action: .zone(zone.id))
                 if zone.cells == nil, let size = zone.size {
                     HStack(spacing: 5) {
                         SizeField(name: "Width", value: size.width) { new in change(zone.id) { $0.size = .init(width: new, height: size.height) } }
@@ -129,22 +129,7 @@ struct WindowSettings: View {
         HStack {
             Text(manager.plan.name(of: action))
             Spacer()
-            field(action)
-        }
-    }
-
-    private func field(_ action: WindowAction) -> some View {
-        VStack(alignment: .trailing, spacing: 3) {
-            ShortcutField(name: manager.plan.name(of: action), shortcut: manager.plan[shortcut: action]) { new in
-                if let new, let user = manager.plan.user(of: new, besides: action) {
-                    return "\(new.label) is already used by \(manager.plan.name(of: user))"
-                }
-                manager.plan[shortcut: action] = new
-                return nil
-            }
-            if manager.refused.contains(action) {
-                Text("Something else has these keys").font(.caption).foregroundStyle(Brand.red)
-            }
+            WindowShortcutField(action: action)
         }
     }
 

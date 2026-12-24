@@ -26,6 +26,10 @@ final class AgendaStore {
         midnight = NotificationCenter.default.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated { AgendaStore.shared.showToday() }
         }
+        ask()
+    }
+
+    func ask() {
         Task {
             let granted = (try? await store.requestFullAccessToEvents()) ?? false
             isRefused = !granted

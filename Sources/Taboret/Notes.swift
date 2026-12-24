@@ -30,24 +30,34 @@ struct Welcome: View {
 struct AccessNote: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Allow Taboret in System Settings, Privacy & Security, Accessibility. If it is on there and this stays, remove it from that list with − and add it again.")
-                .fixedSize(horizontal: false, vertical: true)
-            Button("Open Accessibility Settings") { Accessibility.shared.openSettings() }
+            if Permissions.shared.isOff(.accessibility) {
+                Text("Accessibility is turned off in Taboret’s settings.").fixedSize(horizontal: false, vertical: true)
+                Button("Turn On") { Permissions.shared.turnOn(.accessibility) }
+            } else {
+                Text("Allow Taboret in System Settings, Privacy & Security, Accessibility. If it is on there and this stays, remove it from that list with − and add it again.")
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("Open Accessibility Settings") { Accessibility.shared.openSettings() }
+            }
         }
         .noteBox()
         .onAppear { Accessibility.shared.wait() }
     }
 }
 
-/// Says what macOS is blocking, with a way to the page that allows it.
+/// Says what macOS is blocking, or was turned off here, with a way to the page that allows it.
 struct BlockedNote: View {
     let text: String
     let permission: Permission
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(text).fixedSize(horizontal: false, vertical: true)
-            Button("Open \(permission.rawValue) Settings") { permission.open() }
+            if Permissions.shared.isOff(permission) {
+                Text("\(permission.rawValue) is turned off in Taboret’s settings.").fixedSize(horizontal: false, vertical: true)
+                Button("Turn On") { Permissions.shared.turnOn(permission) }
+            } else {
+                Text(text).fixedSize(horizontal: false, vertical: true)
+                Button("Open \(permission.rawValue) Settings") { permission.open() }
+            }
         }
         .noteBox()
     }

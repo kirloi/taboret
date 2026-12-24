@@ -220,7 +220,7 @@ public struct WindowPlan: Codable, Equatable, Sendable {
     }
 
     /// Another action that already has these keys. Nil when they are free.
-    public func user(of shortcut: Shortcut, besides action: WindowAction) -> WindowAction? {
+    public func user(of shortcut: Shortcut, besides action: WindowAction?) -> WindowAction? {
         actions.first { $0 != action && shortcut.isSameKeys(as: self[shortcut: $0]) }
     }
 

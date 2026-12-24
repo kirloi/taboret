@@ -57,6 +57,9 @@ struct SoundDrawer: View {
                 Text("Nothing is playing").font(.title2.bold())
                 Text("Play something and the app shows up here, with a fader of its own.").font(.callout).foregroundStyle(.secondary)
             }
+            if !sound.apps.isEmpty, Permissions.shared.isOff(.audio) {
+                BlockedNote(text: "", permission: .audio)
+            }
             ForEach(sound.apps) { app in
                 Fader(name: "Volume of \(app.name)", value: Binding(get: { sound.gain(app) }, set: { sound.setGain($0, for: app) }), height: 56) {
                     HStack(spacing: 10) {

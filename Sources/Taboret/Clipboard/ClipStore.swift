@@ -12,6 +12,7 @@ final class ClipStore {
     var isOn = UserDefaults.standard.bool(forKey: "clipboardOn") {
         didSet {
             UserDefaults.standard.set(isOn, forKey: "clipboardOn")
+            if isOn { Permissions.shared.want(.pasteboard) }
             watch()
         }
     }

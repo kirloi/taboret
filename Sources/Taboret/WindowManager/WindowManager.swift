@@ -124,7 +124,13 @@ final class WindowManager {
     /// The window in use, in the app in front, or in the one before Taboret.
     private func target() -> AXWindow? {
         guard Accessibility.shared.isGranted else {
-            Accessibility.shared.request()
+            if Permissions.shared.isOff(.accessibility) {
+                // Turned off on purpose: the drawer says so, and has the button to change it.
+                Store.shared.openDrawer = .windows
+                Windows.showCabinet()
+            } else {
+                Accessibility.shared.request()
+            }
             return nil
         }
         let me = ProcessInfo.processInfo.processIdentifier

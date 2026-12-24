@@ -36,6 +36,8 @@ enum Windows {
         if settings == nil { settings = make(SettingsView(), title: "Taboret Settings") }
         NSApp.activate()
         settings?.makeKeyAndOrderFront(nil)
+        // As above: no focus ring on the first tab until Tab is pressed.
+        Task { settings?.makeFirstResponder(nil) }
     }
 
     /// A window in the cabinet's look: grey to the very top, no title bar of its own.

@@ -281,9 +281,11 @@ private struct OpenIsland: View {
                 Text(track.artist).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer(minLength: 8)
-            IslandButton(title: "Previous", symbol: "backward.fill") { playing.send(.previous) }
-            IslandButton(title: track.isPlaying ? "Pause" : "Play", symbol: track.isPlaying ? "pause.fill" : "play.fill", size: 20) { playing.send(.playPause) }
-            IslandButton(title: "Next", symbol: "forward.fill") { playing.send(.next) }
+            if !Permissions.shared.isOff(.automation) {
+                IslandButton(title: "Previous", symbol: "backward.fill") { playing.send(.previous) }
+                IslandButton(title: track.isPlaying ? "Pause" : "Play", symbol: track.isPlaying ? "pause.fill" : "play.fill", size: 20) { playing.send(.playPause) }
+                IslandButton(title: "Next", symbol: "forward.fill") { playing.send(.next) }
+            }
         }
     }
 

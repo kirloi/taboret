@@ -7,6 +7,8 @@ import TaboretKit
 struct ShortcutField: View {
     let name: String
     let shortcut: Shortcut?
+    /// Whether macOS refused these keys.
+    var isRefused = false
     /// Returns why the keys can't be used, or nil when they were taken.
     let choose: (Shortcut?) -> String?
     @State private var monitor: Any?
@@ -35,7 +37,9 @@ struct ShortcutField: View {
                 .opacity(shortcut == nil ? 0 : 1)
                 .disabled(shortcut == nil)
             }
-            if let problem { Text(problem).font(.caption).foregroundStyle(Brand.red) }
+            if let text = problem ?? (isRefused ? "Something else has these keys" : nil) {
+                Text(text).font(.caption).foregroundStyle(Brand.red).multilineTextAlignment(.trailing).fixedSize(horizontal: false, vertical: true)
+            }
         }
         .onDisappear(perform: stop)
         // A closed window doesn't make its views disappear, and the keys would stay held.
@@ -46,7 +50,7 @@ struct ShortcutField: View {
         // One at a time: the other field gives up when this one starts.
         NotificationCenter.default.post(name: Self.started, object: nil)
         problem = nil
-        WindowManager.shared.isRecording = true
+        Shortcuts.shared.isRecording = true
         // Only keys pressed in Taboret's own window: no permission, and nothing from other apps.
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
             MainActor.assumeIsolated { take(event) }
@@ -66,7 +70,7 @@ struct ShortcutField: View {
         self.monitor = nil
         if let stopper { NotificationCenter.default.removeObserver(stopper) }
         stopper = nil
-        WindowManager.shared.isRecording = false
+        Shortcuts.shared.isRecording = false
     }
 
     private func take(_ event: NSEvent) {

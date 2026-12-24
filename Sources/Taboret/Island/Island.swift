@@ -13,7 +13,13 @@ final class Island {
     var showsMusic = Island.saved("islandMusic", true) { didSet { UserDefaults.standard.set(showsMusic, forKey: "islandMusic"); update() } }
     var showsTaboret = Island.saved("islandTaboret", true) { didSet { UserDefaults.standard.set(showsTaboret, forKey: "islandTaboret"); update() } }
     var showsClaude = Island.saved("islandClaude", false) { didSet { UserDefaults.standard.set(showsClaude, forKey: "islandClaude"); update() } }
-    var showsCalendar = Island.saved("islandCalendar", false) { didSet { UserDefaults.standard.set(showsCalendar, forKey: "islandCalendar"); update() } }
+    var showsCalendar = Island.saved("islandCalendar", false) {
+        didSet {
+            UserDefaults.standard.set(showsCalendar, forKey: "islandCalendar")
+            if showsCalendar { Permissions.shared.want(.calendars) }
+            update()
+        }
+    }
 
     /// Pointing at it opens it, unless a click is asked for.
     var opensOnClick = Island.saved("islandClick", false) { didSet { UserDefaults.standard.set(opensOnClick, forKey: "islandClick") } }
@@ -34,6 +40,7 @@ final class Island {
     @ObservationIgnored private var flashing: Task<Void, Never>?
     @ObservationIgnored private var hovering: Task<Void, Never>?
     @ObservationIgnored private var screens: NSObjectProtocol?
+    @ObservationIgnored private var staysOpen = false
     /// The size the pill has or is moving to, with the room it needs around it.
     @ObservationIgnored private var drawn = CGSize.zero
 
@@ -66,11 +73,18 @@ final class Island {
         }
     }
 
-    func open() {
+    /// Opened by its shortcut it stays until the pointer has come and gone, or the keys are pressed again.
+    func open(byKeys: Bool = false) {
         hovering?.cancel()
         guard !isOpen else { return }
+        staysOpen = byKeys
         if showsCalendar { AgendaStore.shared.showToday() }
         isOpen = true
+    }
+
+    func toggle() {
+        guard isOn else { return Windows.showSettings(.island) }
+        isOpen ? close() : open(byKeys: true)
     }
 
     func close() {
@@ -134,7 +148,7 @@ final class Island {
             guard self.drawn == size else { return }
             self.place()
             // It may have shrunk away from a pointer that isn't moving.
-            if self.isOpen, let panel = self.panel, !panel.frame.contains(NSEvent.mouseLocation) { self.hover(false) }
+            if self.isOpen, !self.staysOpen, let panel = self.panel, !panel.frame.contains(NSEvent.mouseLocation) { self.hover(false) }
         }
     }
 

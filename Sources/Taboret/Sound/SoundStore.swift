@@ -114,7 +114,15 @@ final class SoundStore {
 
     /// At full volume the app is left alone: no tap, no permission, no indicator.
     func setGain(_ gain: Float, for app: App) {
+        guard !Permissions.shared.isOff(.audio) else { return }
+        if gain < 0.995 { Permissions.shared.want(.audio) }
         gains[app.id] = gain >= 0.995 ? nil : max(gain, 0)
+        syncTaps()
+    }
+
+    /// Every app back to its own volume.
+    func letGo() {
+        gains = [:]
         syncTaps()
     }
 

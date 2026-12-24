@@ -47,7 +47,16 @@ problems and delete confirmations are shown inside it.
 - `WindowPlan` holds the zones, the edges and the shortcuts. A corner with nothing set does
   what its edge does.
 - A shortcut is recorded only from keys pressed in Taboret’s own window. Meanwhile its own
-  window shortcuts are let go, so they can be typed.
+  shortcuts are let go, so they can be typed.
+
+## Permissions
+
+- `Permissions` keeps what the user chose; macOS keeps what it allows. A tool may use one only
+  when both agree.
+- Turning one off lets go of whatever uses it, then runs `tccutil reset` for Taboret’s own
+  identifier, so macOS asks again next time. The choice alone already stops its use, in case
+  macOS keeps the permission.
+- macOS doesn’t say whether app volume is allowed, so its switch shows only the choice.
 
 ## Renaming
 

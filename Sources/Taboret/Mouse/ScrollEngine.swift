@@ -32,8 +32,12 @@ final class MouseStore {
 
     func update() {
         push()
-        guard isOn else { return engine.stop() }
-        // Without the permission macOS refuses; Accessibility calls again once it is given.
+        guard isOn, Accessibility.shared.isGranted else {
+            engine.stop()
+            // It calls again once the permission is given.
+            if isOn { Accessibility.shared.wait() }
+            return
+        }
         if !engine.start() { Accessibility.shared.wait() }
     }
 

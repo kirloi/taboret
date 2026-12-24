@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 
 enum SettingsPage: String, CaseIterable {
     case general = "General", formats = "Formats", apps = "Smart Formats", clipboard = "Clipboard", windows = "Windows", mouse = "Mouse", island = "Island"
+    case shortcuts = "Shortcuts"
 
     var symbol: String {
         switch self {
@@ -14,6 +15,7 @@ enum SettingsPage: String, CaseIterable {
         case .windows: "macwindow.on.rectangle"
         case .mouse: "computermouse"
         case .island: Glyph.island
+        case .shortcuts: "keyboard"
         }
     }
 }
@@ -40,16 +42,17 @@ struct SettingsView: View {
             case .windows: WindowSettings()
             case .mouse: MouseSettings()
             case .island: IslandSettings()
+            case .shortcuts: ShortcutSettings()
             }
         }
         .padding(12)
-        .frame(width: 580)
+        .frame(width: 660)
         .buttonStyle(TileButton())
         .tint(Brand.ink)
     }
 }
 
-/// A tab with its icon above its name, so seven fit in a row.
+/// A tab with its icon above its name, so eight fit in a row.
 private struct PageTab: View {
     let title: String, symbol: String, isOn: Bool
     let action: () -> Void
@@ -81,6 +84,7 @@ private struct MouseSettings: View {
                 Tile(title: "Off", isOn: !mouse.isOn) { mouse.isOn = false }
                 Tile(title: "On", isOn: mouse.isOn) { mouse.isOn = true }
             }
+            AppShortcutRow(action: .scroll, title: "Shortcut to turn it on or off")
             Text("For a mouse with a wheel. Trackpads and the Magic Mouse are already smooth, and are left alone. With ⌘ or ⌃ held the wheel zooms as usual.")
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             if mouse.isOn {
@@ -130,29 +134,12 @@ private struct GeneralSettings: View {
             LoginSwitch()
             Text("Starts in the menu bar, without opening the window.").font(.caption).foregroundStyle(.secondary)
         }
-        Card(title: "Shortcuts", symbol: "keyboard") {
-            shortcut("Pick a colour", "⌃⌥⌘P")
-            shortcut("Pick several, until Esc", "⌃⌥⌘O")
-            shortcut("Clipboard history", "⌃⌥⌘V")
-        }
         Card(title: "Privacy", symbol: "lock.shield") {
             PermissionList()
-            Text("Each is asked for only when you turn on what needs it. No network, and Taboret never sees your screen: macOS draws the loupe and hands over only the colour you choose.")
+            Text("Turning one off stops Taboret using it at once and gives it back to macOS. No network, and Taboret never sees your screen: macOS draws the loupe and hands over only the colour you choose.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    private func shortcut(_ name: String, _ keys: String) -> some View {
-        HStack {
-            Text(name)
-            Spacer()
-            Text(keys)
-                .font(.callout.monospaced())
-                .padding(.horizontal, 8)
-                .padding(.vertical, 3)
-                .background(Brand.tile, in: .rect(cornerRadius: 6))
         }
     }
 }
@@ -260,6 +247,7 @@ private struct ClipboardSettings: View {
                 Tile(title: "Off", isOn: !clips.isOn) { clips.isOn = false }
                 Tile(title: "On", isOn: clips.isOn) { clips.isOn = true }
             }
+            AppShortcutRow(action: .history, title: "Shortcut")
         }
         Card(title: "How many to keep", symbol: "number") {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: 5), spacing: 5) {

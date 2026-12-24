@@ -115,6 +115,17 @@ final class NowPlaying {
 
     // MARK: Talking to the player
 
+    func checkControls() {
+        isRefused = false
+        if let player = Player.allCases.first(where: \.isOpen) { ask(player) }
+        if let track, player == .music { loadCover(of: track) }
+    }
+
+    func letGoOfControls() {
+        cover = nil
+        isRefused = false
+    }
+
     enum Command: String { case playPause = "playpause", next = "next track", previous = "previous track" }
 
     func send(_ command: Command) {
@@ -148,6 +159,8 @@ final class NowPlaying {
 
     /// In a process of its own: macOS's question about permission would otherwise freeze Taboret until answered.
     private func run(_ script: String) async -> String? {
+        guard !Permissions.shared.isOff(.automation) else { return nil }
+        Permissions.shared.want(.automation)
         let result: (text: String?, refused: Bool) = await Task.detached {
             let process = Process(), out = Pipe(), errors = Pipe()
             process.executableURL = URL(filePath: "/usr/bin/osascript")

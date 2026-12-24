@@ -1,5 +1,4 @@
 import AppKit
-import Carbon.HIToolbox
 import Observation
 import TaboretKit
 import UniformTypeIdentifiers
@@ -64,16 +63,14 @@ final class Store {
             let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
             MainActor.assumeIsolated { self?.note(app) }
         }
-        let modifiers = controlKey | optionKey | cmdKey
-        let one = HotKey.register(keyCode: kVK_ANSI_P, modifiers: modifiers) { Store.shared.pick() }
-        let several = HotKey.register(keyCode: kVK_ANSI_O, modifiers: modifiers) { Store.shared.pick(several: true) }
-        let history = HotKey.register(keyCode: kVK_ANSI_V, modifiers: modifiers) { Store.shared.summonClipboard() }
+        Shortcuts.shared.update()
         ClipStore.shared.watch()
         WindowManager.shared.update()
         MouseStore.shared.update()
         Island.shared.update()
-        if one == nil || several == nil || history == nil {
-            problem = "Another app already uses ⌃⌥⌘P, ⌃⌥⌘O or ⌃⌥⌘V. Change it there, then open Taboret again."
+        let refused = AppAction.allCases.filter(Shortcuts.shared.refused.contains).map(\.title)
+        if !refused.isEmpty {
+            problem = "Something else already has the shortcut for \(refused.formatted(.list(type: .and))). Choose another in Settings, Shortcuts."
         }
     }
 

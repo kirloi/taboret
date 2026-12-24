@@ -19,7 +19,8 @@
 - Smooth scrolling for wheel mice.
 - Switches for the clipboard, windows and mouse at the foot of the cabinet.
 - Dynamic Island: your next event and the month, music, picked colours and clips, and Claude Code sessions.
-- Opening at login, and a list of permissions with a way to each one’s page.
+- Opening at login, and a switch for each permission.
+- A shortcut you choose for each tool, all in one place.
 - The logo, as the app’s icon and in the menu bar, there in colour or in black and white.
 
 ### Changed
