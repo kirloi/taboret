@@ -89,11 +89,84 @@ private struct MouseSettings: View {
             }
         }
         Card(title: "Feel", symbol: "slider.horizontal.3") {
-            row("Distance", "Short", "Long", $mouse.speed, 1...5)
-            row("Glide", "Crisp", "Soft", $mouse.glide, 0.04...0.3)
+            FeelRows(speed: $mouse.speed, glide: $mouse.glide)
             SwitchRow(title: "Turn the wheel’s direction around, for the mouse only", isOn: $mouse.reversed)
         }
         .disabled(!mouse.isOn)
+        Card(title: "Apps", symbol: "hand.raised") {
+            HStack(spacing: 5) {
+                Tile(title: "Smooth every app", isOn: !mouse.rules.onlyListed) { mouse.rules.onlyListed = false }
+                Tile(title: "Only the ones below", isOn: mouse.rules.onlyListed) { mouse.rules.onlyListed = true }
+            }
+            // The window is as tall as its content, and a long list would take it off the screen.
+            if mouse.rules.apps.count > 4 { ScrollView { exceptions }.frame(height: 330) } else { exceptions }
+            HStack {
+                Menu("Add App", systemImage: "plus") {
+                    ForEach(running, id: \.self) { id in
+                        Button(AppLabel.name(id)) { mouse.rules.add(id, feel: mouse.feel) }
+                    }
+                    Divider()
+                    Button("Other…") { if let id = FileChooser.app() { mouse.rules.add(id, feel: mouse.feel) } }
+                }
+                .menuStyle(.button)
+                .menuIndicator(.hidden)
+                .fixedSize()
+                Spacer()
+            }
+            Text("The app under the pointer counts, even with another one in front.").explains()
+        }
+        .disabled(!mouse.isOn)
+    }
+
+    private var exceptions: some View {
+        VStack(spacing: 8) {
+            ForEach(mouse.rules.apps) { app in
+                // Not by position, which is another app's, or no one's, the moment one is removed.
+                exception(Binding(get: { mouse.rules.apps.first { $0.id == app.id } ?? app }, set: { new in
+                    if let i = mouse.rules.apps.firstIndex(where: { $0.id == app.id }) { mouse.rules.apps[i] = new }
+                }))
+            }
+        }
+    }
+
+    /// Open now, with a place in the Dock, and not in the list yet.
+    private var running: [String] {
+        let ids = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }.compactMap(\.bundleIdentifier)
+        return Set(ids).subtracting(mouse.rules.apps.map(\.id)).sorted { AppLabel.name($0).localizedStandardCompare(AppLabel.name($1)) == .orderedAscending }
+    }
+
+    private func exception(_ app: Binding<ScrollRules.App>) -> some View {
+        let id = app.wrappedValue.id, way = app.wrappedValue.way, name = AppLabel.name(id)
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                AppLabel(id: id)
+                Spacer()
+                Picker(name, selection: app.way) {
+                    ForEach(ScrollRules.Way.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                }
+                .labelsHidden()
+                .frame(width: 140)
+                IconButton(title: "Remove \(name)", symbol: "trash", size: 20) { mouse.rules.apps.removeAll { $0.id == id } }
+            }
+            if way != .same {
+                VStack(spacing: 8) {
+                    if way == .own { FeelRows(speed: app.feel.speed, glide: app.feel.glide) }
+                    SwitchRow(title: "Turn the wheel’s direction around here", isOn: app.feel.reversed)
+                }
+                .padding(10)
+                .background(Brand.tile, in: .rect(cornerRadius: 10))
+            }
+        }
+    }
+}
+
+private struct FeelRows: View {
+    @Binding var speed: Double
+    @Binding var glide: Double
+
+    var body: some View {
+        row("Distance", "Short", "Long", $speed, 1...5)
+        row("Glide", "Crisp", "Soft", $glide, 0.04...0.3)
     }
 
     private func row(_ name: String, _ low: String, _ high: String, _ value: Binding<Double>, _ range: ClosedRange<Double>) -> some View {
@@ -200,14 +273,9 @@ private struct AppFormatSettings: View {
     }
 
     private func row(_ app: String) -> some View {
-        let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: app)
-        let name = url?.deletingPathExtension().lastPathComponent ?? app
+        let name = AppLabel.name(app)
         return HStack {
-            if let url {
-                Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable().frame(width: 22, height: 22)
-                    .accessibilityHidden(true)
-            }
-            Text(name).lineLimit(1)
+            AppLabel(id: app)
             Spacer()
             Picker(name, selection: Binding(
                 get: { store.library.appFormats[app] ?? "hex" },

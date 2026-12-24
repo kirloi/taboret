@@ -79,6 +79,23 @@ struct SwitchRow: View {
     }
 }
 
+/// An app's icon and name.
+struct AppLabel: View {
+    let id: String
+
+    static func name(_ id: String) -> String {
+        NSWorkspace.shared.urlForApplication(withBundleIdentifier: id)?.deletingPathExtension().lastPathComponent ?? id
+    }
+
+    var body: some View {
+        if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) {
+            Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable().frame(width: 22, height: 22)
+                .accessibilityHidden(true)
+        }
+        Text(Self.name(id)).lineLimit(1)
+    }
+}
+
 /// The two tiles that turn a tool off and on.
 struct OffOn: View {
     @Binding var isOn: Bool

@@ -28,6 +28,12 @@ final class MouseStore {
         didSet { UserDefaults.standard.set(reversed, forKey: "scrollReversed"); push() }
     }
 
+    /// The apps where it is different.
+    var rules = UserDefaults.standard.data(forKey: "scrollRules").flatMap { try? JSONDecoder().decode(ScrollRules.self, from: $0) } ?? ScrollRules() {
+        didSet { UserDefaults.standard.set(try? JSONEncoder().encode(rules), forKey: "scrollRules"); push() }
+    }
+    var feel: ScrollFeel { ScrollFeel(speed: speed, glide: glide, reversed: reversed) }
+
     private let engine = ScrollEngine()
 
     func update() {
@@ -42,7 +48,7 @@ final class MouseStore {
     }
 
     private func push() {
-        let now = ScrollEngine.Settings(speed: speed, glide: glide, reversed: reversed)
+        let now = ScrollEngine.Settings(feel: feel, rules: rules)
         engine.settings.withLock { $0 = now }
     }
 }
@@ -51,7 +57,7 @@ final class MouseStore {
 /// Trackpads and the Magic Mouse are already smooth and pass untouched.
 /// It has a thread of its own, so a busy interface never makes the whole Mac's scrolling wait.
 final class ScrollEngine: @unchecked Sendable {
-    struct Settings { var speed = 2.5, glide = 0.12, reversed = false }
+    struct Settings { var feel = ScrollFeel(), rules = ScrollRules() }
 
     let settings = OSAllocatedUnfairLock(initialState: Settings())
     private static let mark: Int64 = 0x5442_5254 // "TBRT", to know our own events
@@ -67,6 +73,8 @@ final class ScrollEngine: @unchecked Sendable {
     private var vertical = ScrollSmoother(), horizontal = ScrollSmoother()
     private var flags = CGEventFlags()
     private var last = 0.0
+    private var glide = 0.0
+    private var target: (id: String?, seen: Double) = (nil, 0)
 
     /// False when macOS doesn't allow it.
     func start() -> Bool {
@@ -117,18 +125,57 @@ final class ScrollEngine: @unchecked Sendable {
               // With ⌘ or ⌃ the wheel zooms, one notch at a time.
               event.flags.intersection([.maskCommand, .maskControl]).isEmpty else { return false }
         let now = settings.withLock { $0 }
+        let rule = now.rules.rule(for: now.rules == ScrollRules() ? nil : app(under: event.location), general: now.feel), feel = rule.feel
+        guard rule.isSmooth else {
+            if feel.reversed { turn(event) }
+            return false
+        }
         func pixels(_ field: CGEventField) -> Double {
             let delta = Double(event.getIntegerValueField(field))
             guard delta != 0 else { return 0 }
-            return (delta < 0 ? -1 : 1) * max(abs(delta), Self.notch) * now.speed * (now.reversed ? -1 : 1)
+            return (delta < 0 ? -1 : 1) * max(abs(delta), Self.notch) * feel.speed * (feel.reversed ? -1 : 1)
         }
         let y = pixels(.scrollWheelEventPointDeltaAxis1), x = pixels(.scrollWheelEventPointDeltaAxis2)
         guard x != 0 || y != 0 else { return false }
         vertical.add(y)
         horizontal.add(x)
         flags = event.flags
+        glide = feel.glide
         play()
         return true
+    }
+
+    /// Turns a notch around and leaves it as it is otherwise.
+    private func turn(_ event: CGEvent) {
+        for (whole, fixed, point) in [
+            (CGEventField.scrollWheelEventDeltaAxis1, CGEventField.scrollWheelEventFixedPtDeltaAxis1, CGEventField.scrollWheelEventPointDeltaAxis1),
+            (.scrollWheelEventDeltaAxis2, .scrollWheelEventFixedPtDeltaAxis2, .scrollWheelEventPointDeltaAxis2),
+        ] {
+            let lines = event.getIntegerValueField(whole), exact = event.getDoubleValueField(fixed), pixels = event.getIntegerValueField(point)
+            // The lines first: setting them makes macOS work out the other two again.
+            event.setIntegerValueField(whole, value: -lines)
+            event.setDoubleValueField(fixed, value: -exact)
+            event.setIntegerValueField(point, value: -pixels)
+        }
+    }
+
+    /// The app that gets the scroll is the one under the pointer, which may not be the one in front.
+    /// Looked up at most ten times a second.
+    private func app(under point: CGPoint) -> String? {
+        let now = CFAbsoluteTimeGetCurrent()
+        if now - target.seen > 0.1 { target = (Self.app(under: point), now) }
+        return target.id
+    }
+
+    static func app(under point: CGPoint) -> String? {
+        let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[CFString: Any]] ?? []
+        // Front to back. Windows and floating panels only: above them the Dock has one as large as the screen.
+        let window = windows.first {
+            guard let layer = $0[kCGWindowLayer] as? Int, (0..<20).contains(layer), $0[kCGWindowAlpha] as? Double != 0,
+                  let bounds = $0[kCGWindowBounds] as? NSDictionary else { return false }
+            return CGRect(dictionaryRepresentation: bounds)?.contains(point) == true
+        }
+        return (window?[kCGWindowOwnerPID] as? pid_t).flatMap(NSRunningApplication.init)?.bundleIdentifier
     }
 
     private func play() {
@@ -140,7 +187,7 @@ final class ScrollEngine: @unchecked Sendable {
     }
 
     private func tick() {
-        let now = CFAbsoluteTimeGetCurrent(), glide = settings.withLock { $0.glide }
+        let now = CFAbsoluteTimeGetCurrent()
         // Measured, not assumed: a late timer then moves further instead of slower.
         let passed = min(max(now - last, 0.001), 0.05)
         last = now

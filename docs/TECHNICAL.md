@@ -77,6 +77,10 @@ problems and delete confirmations are shown inside it.
 
 - An event tap for scroll events only, on its own thread. Wheel notches are swallowed and
   played back as pixel steps at 120 per second; `ScrollSmoother` loses none of them.
+- `ScrollRules` says what to do in each app. The app is the one whose window is under the
+  pointer, found in macOS's list of windows (their owner and place, never their content or
+  title), at most ten times a second and only when there is a rule. Where nothing is smoothed
+  the notch passes as it came, only turned around if its direction is.
 - Events that are already continuous (trackpad, Magic Mouse) pass untouched.
 
 ## Dynamic Island
@@ -127,11 +131,13 @@ Developer ID is needed.
 ## The disk image
 
 - `scripts/make-dmg.sh` packs `dist/Taboret.app` into a `.dmg`, with nothing but macOS's tools.
+- It was designed in Sketch; `header.svg` is its top part, as outlines.
 - Its look is in `assets/dmg`: background, disk icon, and `layout`, which is the `.DS_Store`
   where Finder keeps the window's size and the places of the icons. `scripts/make-dmg-art.sh`
-  makes all three again, and takes this Mac's disk identifier out of the last one.
-- The background is a red on which Finder's names read in black and in white: which one it
-  uses isn't ours to choose.
+  makes all three again, and takes this Mac's disk identifier and the tab bar out of the last one.
+- Over a picture Finder writes the names in black, so the background is one on which black reads.
+- With "Prefer tabs: Always" in System Settings, Finder opens the disk as a tab of a window
+  already open, at that window's size. The size in `layout` counts only for a window of its own.
 
 ## Updates
 

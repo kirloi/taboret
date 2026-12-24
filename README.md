@@ -69,7 +69,8 @@ day's events from Calendar. Each part has its own switch.
 ### Mouse
 
 In Settings, off until you turn it on. Smooth scrolling for a mouse with a wheel; trackpads
-are left alone.
+are left alone. Leave some apps out, smooth only the ones you choose, or give one its own
+distance, glide and direction.
 
 ## Privacy
 
