@@ -1,23 +1,28 @@
 import SwiftUI
 
-/// What a drawer shows before its tool is turned on.
+/// What a drawer shows before its tool is turned on: a poster for it.
 struct Welcome: View {
     let symbol: String, title: String, text: String, action: String
     let start: () -> Void
 
     var body: some View {
-        VStack(spacing: 12) {
-            Image(systemName: symbol).font(.system(size: 34)).foregroundStyle(.secondary)
-            Text(title).font(.title3.bold())
-            Text(text)
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-            Button(action, action: start).buttonStyle(.borderedProminent).tint(Brand.red)
+        Hero(scheme: .dark, height: DrawerView.contentHeight) { Brand.solidRed } content: {
+            VStack(alignment: .leading, spacing: 12) {
+                Image(systemName: symbol).font(.system(size: 64, weight: .light)).accessibilityHidden(true)
+                Spacer()
+                Text(title).font(.system(size: 40, weight: .bold)).tracking(-0.8).fixedSize(horizontal: false, vertical: true)
+                Text(text).font(.system(size: 13)).fixedSize(horizontal: false, vertical: true)
+                Button(action: start) {
+                    Text(action).font(.body.bold()).foregroundStyle(Brand.solidRed)
+                        .padding(.horizontal, 16).frame(height: 36).background(.white, in: .rect(cornerRadius: 10))
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 4)
+            }
+            .foregroundStyle(.white)
+            .padding(.top, 16)
+            .padding(.bottom, 18)
         }
-        .padding(28)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
@@ -31,6 +36,20 @@ struct AccessNote: View {
         }
         .noteBox()
         .onAppear { Accessibility.shared.wait() }
+    }
+}
+
+/// Says what macOS is blocking, with a way to the page that allows it.
+struct BlockedNote: View {
+    let text: String
+    let permission: Permission
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(text).fixedSize(horizontal: false, vertical: true)
+            Button("Open \(permission.rawValue) Settings") { permission.open() }
+        }
+        .noteBox()
     }
 }
 

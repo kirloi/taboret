@@ -8,15 +8,26 @@ struct BoardView: View {
     var body: some View {
         @Bindable var store = store
         let value = store.board
-        VStack(spacing: 12) {
-            HStack(spacing: 0) {
-                Rectangle().fill(Color(value.colour)).frame(width: 96)
-                ColourSquare(value: $store.board)
+        VStack(spacing: 0) {
+            ColourHero(colour: value.colour, height: 84) {
+                IconButton(title: "Copy", symbol: "doc.on.doc", size: 22) {
+                    store.library.remember(value.colour)
+                    store.copy(value.colour)
+                }
+                IconButton(title: "Pick from the screen", symbol: "eyedropper", size: 22) {
+                    store.pick { store.board = HSL($0, keeping: store.board) }
+                }
+                addMenu
             }
-            .frame(height: 140)
+            controls(value)
+        }
+    }
+
+    private func controls(_ value: HSL) -> some View {
+        @Bindable var store = store
+        return VStack(spacing: 11) {
             // The marker may stand out at the edges, so only the fills are rounded.
-            .background(Color(value.colour), in: .rect(cornerRadius: 10))
-            .clipShape(.rect(cornerRadius: 10))
+            ColourSquare(value: $store.board).frame(height: 128).clipShape(.rect(cornerRadius: 11))
 
             VStack(spacing: 7) {
                 slider("H", "Hue", $store.board.hue, top: 360, stops: stride(from: 0.0, through: 360, by: 60).map {
@@ -30,26 +41,18 @@ struct BoardView: View {
                 })
             }
 
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), alignment: .leading, spacing: 8) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), alignment: .leading, spacing: 7) {
                 ForEach(BoardField.allCases, id: \.self) { ValueField(field: $0) }
-                actions
-            }
-
-            VStack(alignment: .leading, spacing: 5) {
-                HStack {
-                    Text("Shades").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                    Spacer()
-                    Button("Save as Palette") {
-                        store.addPalette(Palette(name: ColourNames.name(for: value.colour) + " shades", swatches: ColourScale.make(from: value.colour)))
-                    }
-                    .buttonStyle(.borderless)
-                    .font(.caption)
+                Button("Save Shades") {
+                    store.addPalette(Palette(name: ColourNames.name(for: value.colour) + " shades", swatches: ColourScale.make(from: value.colour)))
                 }
-                Strip(colours: ColourScale.make(from: value.colour).map(\.colour), height: 24) { store.copy($0) }
+                .help("Make a palette of the shades below")
+                .frame(maxHeight: .infinity, alignment: .bottom)
             }
+            Strip(colours: ColourScale.make(from: value.colour).map(\.colour), height: 28) { store.copy($0) }
         }
         .padding(.horizontal, 12)
-        .padding(.bottom, 10)
+        .padding(.top, 12)
     }
 
     private func slider(_ letter: String, _ name: String, _ value: Binding<Double>, top: Double, stops: [HSL]) -> some View {
@@ -60,37 +63,23 @@ struct BoardView: View {
         }
     }
 
-    private var actions: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(ColourNames.name(for: store.board.colour))
-                .font(.caption2.weight(.semibold)).foregroundStyle(.secondary).lineLimit(1)
-            HStack(spacing: 2) {
-                IconButton(title: "Copy", symbol: "doc.on.doc", size: 20) {
-                    store.library.remember(store.board.colour)
-                    store.copy(store.board.colour)
-                }
-                IconButton(title: "Pick from the screen", symbol: "eyedropper", size: 20) {
-                    store.pick { store.board = HSL($0, keeping: store.board) }
-                }
-                Menu {
-                    ForEach(store.library.palettes.filter { !$0.isLocked }) { palette in
-                        Button(palette.name) { store.add(store.board.colour, to: palette.id) }
-                    }
-                    Divider()
-                    Button("New Palette") {
-                        let colour = store.board.colour
-                        store.addPalette(Palette(name: "New palette", swatches: [Swatch(name: ColourNames.name(for: colour), colour: colour)]))
-                    }
-                } label: {
-                    Image(systemName: "plus").font(.system(size: 12)).frame(width: 26, height: 26).contentShape(.circle)
-                }
-                .buttonStyle(.plain)
-                .menuIndicator(.hidden)
-                .help("Add to a palette")
-                .accessibilityLabel("Add to a palette")
+    private var addMenu: some View {
+        Menu {
+            ForEach(store.library.palettes.filter { !$0.isLocked }) { palette in
+                Button(palette.name) { store.add(store.board.colour, to: palette.id) }
             }
-            .frame(height: 26)
+            Divider()
+            Button("New Palette") {
+                let colour = store.board.colour
+                store.addPalette(Palette(name: "New palette", swatches: [Swatch(name: ColourNames.name(for: colour), colour: colour)]))
+            }
+        } label: {
+            Image(systemName: "plus").font(.system(size: 12)).frame(width: 28, height: 28).contentShape(.circle)
         }
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .help("Add to a palette")
+        .accessibilityLabel("Add to a palette")
     }
 }
 
@@ -121,7 +110,7 @@ private struct ColourSquare: View {
     }
 }
 
-private struct GradientSlider: View {
+struct GradientSlider: View {
     let name: String
     @Binding var value: Double
     let top: Double

@@ -73,6 +73,7 @@ final class ClipStore {
         let dropped = next.add(read.clip)
         history = next
         removeFiles(of: dropped)
+        Island.shared.show(.clip(read.clip.title, symbol: read.clip.symbol))
     }
 
     // MARK: Using a clip

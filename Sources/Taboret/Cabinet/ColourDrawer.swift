@@ -19,12 +19,32 @@ struct ColourDrawer: View {
         }
     }
 
-    private var content: some View {
-        ScrollView {
-            switch store.tool {
-            case .contrast: ContrastView()
-            case .board: BoardView()
-            case nil:
+    @ViewBuilder private var content: some View {
+        switch store.tool {
+        case .contrast: ContrastView()
+        case .board: BoardView()
+        case nil: palettes
+        }
+    }
+
+    /// What the hero shows: the colour in hand, or the nearest thing to it.
+    private var current: Colour? {
+        store.chosen ?? store.library.history.first ?? store.library.palettes.first { !$0.swatches.isEmpty }?.swatches.first?.colour
+    }
+
+    private var palettes: some View {
+        VStack(spacing: 0) {
+            if let current {
+                ColourHero(colour: current) {
+                    IconButton(title: "Copy", symbol: "doc.on.doc", size: 22) { store.copy(current) }
+                    IconButton(title: "Open on the board", symbol: "slider.horizontal.3", size: 22) { store.showOnBoard(current) }
+                    IconButton(title: "Use as text in contrast", symbol: "circle.lefthalf.filled", size: 22) {
+                        store.text = current
+                        store.tool = .contrast
+                    }
+                }
+            }
+            ScrollView {
                 VStack(spacing: 4) {
                     SetRow(set: .history, title: "History", colours: Array(store.library.history.prefix(24)))
                     ForEach(store.library.palettes) { palette in
@@ -34,7 +54,7 @@ struct ColourDrawer: View {
                 }
                 // With the row’s own 8, everything lines up with the title at 12.
                 .padding(.horizontal, 4)
-                .padding(.bottom, 8)
+                .padding(.vertical, 8)
             }
         }
     }
@@ -42,12 +62,41 @@ struct ColourDrawer: View {
     private var footer: some View {
         HStack {
             Button("New Palette", systemImage: "plus") { store.addPalette() }
+            Button("New Palette", systemImage: "photo") { store.choosePicture() }
+                .help("Make a palette from a picture")
+                .accessibilityLabel("New palette from a picture")
             Spacer()
             Button("Import…") { store.importPalettes() }
         }
-        .buttonStyle(.borderless)
         .padding(.horizontal, 8)
         .padding(.top, 6)
+    }
+}
+
+/// A colour with its best contrast, against black or white text, filling the top of the drawer.
+struct ColourHero<Actions: View>: View {
+    let colour: Colour
+    var height: CGFloat = 104
+    @ViewBuilder let actions: Actions
+
+    var body: some View {
+        let scheme = ColorScheme(over: colour)
+        let ratio = Contrast.ratio(colour, scheme == .dark ? Colour(red: 1, green: 1, blue: 1) : Colour(red: 0, green: 0, blue: 0))
+        Hero(scheme: scheme, height: height) { Color(colour) } content: {
+            HStack(alignment: .bottom, spacing: 0) {
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(alignment: .firstTextBaseline, spacing: 9) {
+                        HeroTitle(text: Contrast.grade(ratio)).fixedSize()
+                        Text(Contrast.shown(ratio)).font(.system(size: 34, weight: .light)).monospacedDigit().tracking(-0.7)
+                    }
+                    .help("\(scheme == .dark ? "White" : "Black") text on this colour")
+                    Text("#" + colour.hex).font(.system(size: 13, weight: .medium, design: .monospaced)).textSelection(.enabled)
+                }
+                Spacer(minLength: 8)
+                actions
+            }
+            .foregroundStyle(scheme.ink)
+        }
     }
 }
 
@@ -77,7 +126,7 @@ private struct SetRow: View {
                         if isOpen { Text("\(colours.count) colours").font(.caption).foregroundStyle(.secondary) }
                     }
                     .font(.callout)
-                    Strip(colours: colours, height: 22)
+                    Strip(colours: colours, height: 30)
                 }
                 .contentShape(.rect)
             }
@@ -181,9 +230,7 @@ private struct Unfolded: View {
                     store.copy(swatch.colour, as: format)
                 }
             }
-            Button(allFormats ? "Fewer formats" : "All formats") { allFormats.toggle() }
-                .buttonStyle(.borderless)
-                .font(.caption)
+            Button(allFormats ? "Fewer Formats" : "All Formats") { allFormats.toggle() }
         }
         .padding(8)
         .background(Brand.card, in: .rect(cornerRadius: 10))
@@ -227,7 +274,7 @@ private struct Unfolded: View {
     private var actions: some View {
         HStack {
             if let palette {
-                Button("Pick into palette") { store.pick(several: true) { store.add($0, to: palette.id) } }
+                Button("Pick into Palette") { store.pick(several: true) { store.add($0, to: palette.id) } }
                     .disabled(palette.isLocked)
                 Spacer()
                 Menu("Export") {
@@ -239,15 +286,14 @@ private struct Unfolded: View {
                 .fixedSize()
                 more(palette)
             } else {
-                Button("Pick several") { store.pick(several: true) }
+                Button("Pick Several") { store.pick(several: true) }
                 Spacer()
-                Button("Clear History") { store.library.history = []; store.chosen = nil }
+                Button("Clear History", role: .destructive) { store.library.history = []; store.chosen = nil }
                     .disabled(store.library.history.isEmpty)
             }
         }
-        .buttonStyle(.borderless)
-        .menuStyle(.borderlessButton)
-        .font(.callout)
+        .menuStyle(.button)
+        .buttonStyle(TileButton(isOnTile: true))
     }
 
     private func more(_ palette: Palette) -> some View {

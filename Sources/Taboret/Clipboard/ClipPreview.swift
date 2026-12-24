@@ -19,7 +19,7 @@ struct ClipPreview: View {
                 Button("Copy", action: copy)
                 Button("Close", action: close)
             }
-            .buttonStyle(.borderless)
+            .buttonStyle(TileButton())
         }
         .padding(.horizontal, 12)
         .padding(.bottom, 10)

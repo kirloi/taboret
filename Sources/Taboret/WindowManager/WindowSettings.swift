@@ -99,12 +99,10 @@ struct WindowSettings: View {
                 Text(zone.cells.map(Self.size) ?? (zone.size == nil ? "Centred, at the size it has. Drag on the screen to give it a place instead." : "Centred, at this size."))
                     .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
-                Button("Delete") {
+                Button("Delete", role: .destructive) {
                     manager.plan.remove(zone.id)
                     selected = nil
                 }
-                .buttonStyle(.borderless)
-                .foregroundStyle(Brand.red)
             }
         }
         .frame(height: 150)

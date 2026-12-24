@@ -14,9 +14,12 @@
 - Palettes from a picture, and a colour blindness preview in the contrast check.
 - Previews of images and texts in the clipboard history, and larger thumbnails.
 - Windows drawer: five layouts to start, a layout editor, shortcuts you choose, an action for each edge and corner, gaps, next screen and undo.
-- Files drawer: batch rename with a preview and undo.
+- Renamer: ten ways to rename many files at once, with a preview and undo.
 - Sound drawer: output, volume and a volume per app.
 - Smooth scrolling for wheel mice.
+- Switches for the clipboard, windows and mouse at the foot of the cabinet.
+- Dynamic Island: music, picked colours and clips, Claude Code sessions, and the month with your events.
+- Opening at login, and a list of permissions with a way to each one’s page.
 - The logo, as the app’s icon and in the menu bar, there in colour or in black and white.
 
 ### Changed

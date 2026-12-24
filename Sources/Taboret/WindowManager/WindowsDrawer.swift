@@ -4,6 +4,9 @@ import TaboretKit
 struct WindowsDrawer: View {
     private let manager = WindowManager.shared
     private let access = Accessibility.shared
+    @Environment(Store.self) private var store
+    /// The layout under the pointer, drawn large.
+    @State private var pointed: WindowAction?
 
     var body: some View {
         if manager.isOn { layouts } else {
@@ -14,23 +17,42 @@ struct WindowsDrawer: View {
     }
 
     private var layouts: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 10) {
-                if !access.isGranted { AccessNote() }
-                RivalNote(names: Rivals.open(Rivals.windows), job: "windows")
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: 4), spacing: 5) {
-                    ForEach(manager.plan.zones) { zone in
-                        ActionTile(action: .zone(zone.id)) { ZonePicture(zone: zone, colour: $0) }
-                    }
-                    ActionTile(action: .nextScreen) { Image(systemName: "rectangle.on.rectangle").font(.system(size: 16)).foregroundStyle($0) }
-                    ActionTile(action: .putBack) { Image(systemName: "arrow.uturn.backward").font(.system(size: 16)).foregroundStyle($0) }
-                }
-                Button("Edit Layouts and Shortcuts…") { Windows.showSettings(.windows) }.buttonStyle(.borderless).font(.callout)
-                options
-            }
-            .padding(.horizontal, 12)
-            .padding(.bottom, 12)
+        VStack(spacing: 0) {
+            hero
+            ScrollView { controls }
         }
+    }
+
+    private var hero: some View {
+        let plan = manager.plan, app = store.otherPID.flatMap { NSRunningApplication(processIdentifier: $0) }
+        return Hero(height: 118) { Brand.hero } content: {
+            HStack(alignment: .bottom, spacing: 14) {
+                VStack(alignment: .leading, spacing: 2) {
+                    HeroTitle(text: pointed.map { plan.name(of: $0) } ?? app?.localizedName ?? "No window yet", size: 28)
+                    Text(pointed.map { plan[shortcut: $0]?.label ?? "No shortcut yet" } ?? (app == nil ? "Click a window first, then choose its place." : "is the one that moves. Choose its place."))
+                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+                ScreenPicture(zone: { if case .zone(let id) = pointed { plan.zone(id) } else { nil } }(), icon: app?.icon)
+            }
+        }
+    }
+
+    private var controls: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if !access.isGranted { AccessNote() }
+            RivalNote(names: Rivals.open(Rivals.windows), job: "windows")
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: 4), spacing: 5) {
+                ForEach(manager.plan.zones) { zone in
+                    ActionTile(action: .zone(zone.id), pointed: $pointed) { ZonePicture(zone: zone, colour: $0) }
+                }
+                ActionTile(action: .nextScreen, pointed: $pointed) { Image(systemName: "rectangle.on.rectangle").font(.system(size: 16)).foregroundStyle($0) }
+                ActionTile(action: .putBack, pointed: $pointed) { Image(systemName: "arrow.uturn.backward").font(.system(size: 16)).foregroundStyle($0) }
+            }
+            Button("Edit Layouts and Shortcuts…") { Windows.showSettings(.windows) }
+            options
+        }
+        .padding(12)
     }
 
     private var options: some View {
@@ -43,9 +65,36 @@ struct WindowsDrawer: View {
                     Tile(title: gap == 0 ? "None" : "\(gap) px", isOn: manager.gap == gap) { manager.gap = gap }
                 }
             }
-            Button("Turn Off") { manager.isOn = false }.buttonStyle(.borderless).font(.callout)
+            Button("Turn Off") { manager.isOn = false }
         }
         .padding(.top, 4)
+    }
+}
+
+/// This Mac's screen in its own proportions, with the window where it would go.
+private struct ScreenPicture: View {
+    let zone: WindowZone?
+    let icon: NSImage?
+
+    var body: some View {
+        let screen = NSScreen.main?.frame.size ?? CGSize(width: 16, height: 10)
+        let width: CGFloat = 176, height = min(width * screen.height / max(screen.width, 1), 104)
+        // Asked of the layout itself, so the picture can't disagree with what happens.
+        let scale = width / max(screen.width, 1)
+        let window = CGRect(x: screen.width * 0.3, y: screen.height * 0.25, width: screen.width * 0.4, height: screen.height * 0.5)
+        let frame = zone?.frame(for: window, in: CGRect(origin: .zero, size: screen)) ?? window
+        ZStack(alignment: .topLeading) {
+            RoundedRectangle(cornerRadius: 9).fill(Brand.card).strokeBorder(.primary.opacity(0.15))
+            RoundedRectangle(cornerRadius: 6)
+                .fill(zone == nil ? Brand.tileHover : Brand.red)
+                .overlay { if let icon { Image(nsImage: icon).resizable().frame(width: 24, height: 24) } }
+                .padding(3)
+                .frame(width: frame.width * scale, height: frame.height * scale)
+                .offset(x: frame.minX * scale, y: frame.minY * scale)
+        }
+        .frame(width: width, height: height)
+        .animation(.spring(response: 0.3, dampingFraction: 0.8), value: zone)
+        .accessibilityHidden(true)
     }
 }
 
@@ -74,6 +123,7 @@ struct ZonePicture: View {
 /// Does its action on the window in use. Shows the shortcut when there is one, otherwise the name.
 private struct ActionTile<Picture: View>: View {
     let action: WindowAction
+    @Binding var pointed: WindowAction?
     @ViewBuilder let picture: (Color) -> Picture
     @State private var hovers = false
 
@@ -91,7 +141,10 @@ private struct ActionTile<Picture: View>: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .onHover { hovers = $0 }
+        .onHover { inside in
+            hovers = inside
+            if inside { pointed = action } else if pointed == action { pointed = nil }
+        }
         .help(plan.name(of: action) + (keys.map { " (\($0))" } ?? ""))
         .accessibilityLabel(plan.name(of: action))
     }

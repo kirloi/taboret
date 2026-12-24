@@ -2,14 +2,14 @@ import SwiftUI
 import TaboretKit
 
 enum Drawer: String, CaseIterable {
-    case colour = "Colour", clipboard = "Clipboard", windows = "Windows", files = "Files", sound = "Sound"
+    case colour = "Colour", clipboard = "Clipboard", windows = "Windows", renamer = "Renamer", sound = "Sound"
 
     var symbol: String {
         switch self {
         case .colour: "paintpalette"
         case .clipboard: "list.clipboard"
         case .windows: "macwindow.on.rectangle"
-        case .files: "character.cursor.ibeam"
+        case .renamer: "character.cursor.ibeam"
         case .sound: "speaker.wave.2"
         }
     }
@@ -32,6 +32,9 @@ struct CabinetView: View {
         .padding(12)
         .frame(width: width)
         .tint(Brand.ink)
+        .buttonStyle(TileButton())
+        // With a mouse, macOS gives the bar a column of its own and everything beside it shifts.
+        .scrollIndicators(.never)
     }
 
     private var drawers: some View {
@@ -46,20 +49,13 @@ struct CabinetView: View {
 
     /// Said outright: left to itself, a long message in the banner would widen the window.
     private var width: CGFloat {
-        guard isWindow else { return 380 }
+        guard isWindow else { return 420 }
         let count = CGFloat(Drawer.allCases.count), closed = DrawerView.closedWidth
         return 24 + 6 * (count - 1) + closed * count + (store.openDrawer == nil ? 0 : DrawerView.openWidth - closed)
     }
 
     private var quickTools: some View {
-        HStack(spacing: 22) {
-            IconButton(title: "Pick a colour (⌃⌥⌘P)", symbol: "eyedropper") { store.pick() }
-            IconButton(title: "Contrast", symbol: "circle.lefthalf.filled", isOn: isShowing(.contrast)) { store.toggle(.contrast) }
-            IconMenu(title: "Add a palette", symbol: "plus") {
-                Button("New Palette") { store.addPalette() }
-                Button("From a Picture…") { store.choosePicture() }
-                Button("Import…") { store.importPalettes() }
-            }
+        HStack(spacing: 4) {
             Button { store.toggle(.board) } label: {
                 Circle().fill(AngularGradient(colors: [.red, .yellow, .green, .cyan, .blue, .purple, .red], center: .center))
                     .frame(width: 18, height: 18)
@@ -70,33 +66,34 @@ struct CabinetView: View {
             .buttonStyle(.plain)
             .help("Colour board")
             .accessibilityLabel("Colour board")
+            IconButton(title: "Pick a colour (⌃⌥⌘P)", symbol: "eyedropper") { store.pick() }
+            IconButton(title: "Contrast", symbol: "circle.lefthalf.filled", isOn: isShowing(.contrast)) { store.toggle(.contrast) }
+            Spacer()
         }
-        .frame(maxWidth: .infinity)
     }
 
     private func isShowing(_ tool: ColourTool) -> Bool { store.tool == tool && store.openDrawer == .colour }
 
+    /// The app's own buttons, with the tools that work by themselves: red while they are on.
     private var footer: some View {
-        HStack {
+        HStack(spacing: 2) {
             IconButton(title: "Settings", symbol: "gearshape") { Windows.showSettings() }
-            Spacer()
-            IconMenu(title: "Go to a palette", symbol: "paintpalette") {
-                Button("History") { store.open(.history) }
-                Divider()
-                ForEach(store.library.palettes) { palette in
-                    Button(palette.name.isEmpty ? "Untitled" : palette.name) { store.open(.palette(palette.id)) }
-                }
-            }
+            SwitchIcon(title: "Clipboard history", symbol: "list.clipboard", page: .clipboard,
+                       isOn: Binding(get: { ClipStore.shared.isOn }, set: { ClipStore.shared.isOn = $0 }))
+            SwitchIcon(title: "Window layouts", symbol: "macwindow.on.rectangle", page: .windows,
+                       isOn: Binding(get: { WindowManager.shared.isOn }, set: { WindowManager.shared.isOn = $0 }))
+            SwitchIcon(title: "Smooth scrolling", symbol: "computermouse", page: .mouse,
+                       isOn: Binding(get: { MouseStore.shared.isOn }, set: { MouseStore.shared.isOn = $0 }))
+            SwitchIcon(title: "Dynamic Island", symbol: Glyph.island, page: .island,
+                       isOn: Binding(get: { Island.shared.isOn }, set: { Island.shared.isOn = $0 }))
             Spacer()
             if isWindow {
-                IconButton(title: "Keep on top of other windows", symbol: "pin", isOn: store.floats) { store.floats.toggle() }
+                IconButton(title: "Keep on top of other windows", symbol: "macwindow.on.rectangle.dashed", isOn: store.floats) { store.floats.toggle() }
             } else {
                 IconButton(title: "Open as a window", symbol: "macwindow") { Windows.showCabinet() }
             }
-            Spacer()
             IconButton(title: "Quit Taboret", symbol: "power") { NSApp.terminate(nil) }
         }
-        .padding(.horizontal, 6)
     }
 
     // Shown in the panel: an alert would close the menu bar window under it.
@@ -113,21 +110,25 @@ struct CabinetView: View {
 
 /// A white drawer with its pull handle. Closed, it shows a preview of what is inside.
 /// Standing up, it is a narrow column that opens sideways.
-private struct DrawerView: View {
+struct DrawerView: View {
     @Environment(Store.self) private var store
+    @Environment(\.colorScheme) private var systemScheme
     let drawer: Drawer
     let isOpen: Bool
     var standsUp = false
     let toggle: () -> Void
-    static let closedWidth: CGFloat = 60, openWidth: CGFloat = 356
+    static let closedWidth: CGFloat = 66, openWidth: CGFloat = 420, standingHeight: CGFloat = 530, contentHeight: CGFloat = 470
     @State private var hovers = false
     @State private var clearing = false
+    /// Set by a hero that has a colour of its own, which runs up behind the title.
+    @State private var heroScheme: ColorScheme?
 
     var body: some View {
         Group {
             if standsUp {
                 if isOpen {
-                    opened.frame(width: Self.openWidth).overlay(alignment: .trailing) { sideHandle(Brand.red) }
+                    opened.frame(width: Self.openWidth, height: Self.standingHeight, alignment: .top)
+                        .overlay(alignment: .bottom) { bottomHandle(Brand.red) }
                 } else {
                     column
                 }
@@ -149,9 +150,10 @@ private struct DrawerView: View {
                 columnPreview
             }
             .foregroundStyle(Brand.ink)
-            .padding(.vertical, 16)
-            .frame(width: Self.closedWidth, height: 498)
-            .overlay(alignment: .trailing) { sideHandle(hovers ? .secondary : Brand.tileHover) }
+            .padding(.top, 16)
+            .padding(.bottom, 24)
+            .frame(width: Self.closedWidth, height: Self.standingHeight)
+            .overlay(alignment: .bottom) { bottomHandle(hovers ? .secondary : Brand.tileHover) }
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -161,9 +163,9 @@ private struct DrawerView: View {
         .accessibilityValue("Closed")
     }
 
-    /// Standing up, a drawer is pulled to the side.
-    private func sideHandle(_ colour: Color) -> some View {
-        Capsule().fill(colour).frame(width: 4, height: 36).padding(.trailing, 4).allowsHitTesting(false)
+    /// Standing up, the handle is at the foot of the drawer.
+    private func bottomHandle(_ colour: Color) -> some View {
+        Capsule().fill(colour).frame(width: 36, height: 4).padding(.bottom, 8).allowsHitTesting(false)
     }
 
     @ViewBuilder private var columnPreview: some View {
@@ -175,7 +177,7 @@ private struct DrawerView: View {
             .frame(width: 22, height: 150)
             .clipShape(.rect(cornerRadius: 8))
         case .clipboard: count(ClipStore.shared.isOn ? "\(ClipStore.shared.history.clips.count)" : "Off")
-        case .files: count(RenameStore.shared.files.isEmpty ? "" : "\(RenameStore.shared.files.count)")
+        case .renamer: count(RenameStore.shared.files.isEmpty ? "" : "\(RenameStore.shared.files.count)")
         case .windows: count(WindowManager.shared.isOn ? "On" : "Off")
         case .sound: count(volume)
         }
@@ -193,16 +195,21 @@ private struct DrawerView: View {
         return latest?.swatches.map(\.colour) ?? Array(store.library.history.prefix(8))
     }
 
+    private var titleColour: Color { heroScheme?.ink ?? Brand.red }
+
     private var opened: some View {
         VStack(spacing: 0) {
             Button(action: toggle) {
                 VStack(spacing: 6) {
-                    Capsule().fill(isOpen ? Brand.red : hovers ? .secondary : Brand.tileHover).frame(width: 36, height: 4)
+                    Capsule().fill(isOpen ? titleColour : hovers ? .secondary : Brand.tileHover).frame(width: 36, height: 4)
                         .opacity(standsUp ? 0 : 1)
+                        .frame(height: standsUp ? 0 : 4)
                     HStack {
+                        // Centred over a column, with its button still at the right.
+                        if standsUp { Spacer() }
                         Text(drawer.rawValue)
                             .font(.body.bold())
-                            .foregroundStyle(isOpen ? Brand.red : Brand.ink)
+                            .foregroundStyle(isOpen ? titleColour : Brand.ink)
                         Spacer()
                         if !isOpen { preview }
                     }
@@ -217,8 +224,13 @@ private struct DrawerView: View {
             .accessibilityValue(isOpen ? "Open" : "Closed")
             // Over the button, not inside it: a menu inside a button can't be clicked.
             .overlay(alignment: .bottomTrailing) {
-                if isOpen { accessory.frame(height: 22).padding(.trailing, 12).padding(.bottom, 8) }
+                if isOpen {
+                    accessory.frame(height: 22).padding(.trailing, 12).padding(.bottom, 8)
+                        .environment(\.colorScheme, heroScheme ?? systemScheme)
+                }
             }
+            // Over the hero, which comes after it.
+            .zIndex(1)
 
             if isOpen {
                 Group {
@@ -226,12 +238,13 @@ private struct DrawerView: View {
                     case .colour: ColourDrawer()
                     case .clipboard: ClipboardDrawer()
                     case .windows: WindowsDrawer()
-                    case .files: FilesDrawer()
+                    case .renamer: RenamerDrawer()
                     case .sound: SoundDrawer()
                     }
                 }
-                .frame(height: 450)
+                .frame(height: Self.contentHeight)
                 .transition(.opacity)
+                .onPreferenceChange(HeroScheme.self) { scheme in MainActor.assumeIsolated { heroScheme = scheme } }
             }
         }
     }
@@ -243,12 +256,11 @@ private struct DrawerView: View {
             if clearing {
                 HStack {
                     Text("Clear all but pinned?").font(.caption)
-                    Button("Clear") { ClipStore.shared.clear(); clearing = false }.foregroundStyle(Brand.red)
+                    Button("Clear", role: .destructive) { ClipStore.shared.clear(); clearing = false }
                     Button("Cancel") { clearing = false }
                 }
-                .buttonStyle(.borderless)
             } else {
-                Button("Clear…") { clearing = true }.buttonStyle(.borderless)
+                Button("Clear…") { clearing = true }
                     .disabled(!ClipStore.shared.history.clips.contains { !$0.pinned })
             }
         }
@@ -264,9 +276,9 @@ private struct DrawerView: View {
             let latest = ClipStore.shared.history.clips.first
             note(ClipStore.shared.isOn ? latest.map { String($0.text.prefix(60)) } ?? "Nothing yet" : "Off")
         case .windows: note(WindowManager.shared.isOn ? "On" : "Off")
-        case .files:
+        case .renamer:
             let count = RenameStore.shared.files.count
-            note(count == 0 ? "Rename" : count == 1 ? "1 file" : "\(count) files")
+            note(count == 0 ? "" : count == 1 ? "1 file" : "\(count) files")
         case .sound: note(volume)
         }
     }

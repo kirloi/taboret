@@ -71,6 +71,7 @@ final class Store {
         ClipStore.shared.watch()
         WindowManager.shared.update()
         MouseStore.shared.update()
+        Island.shared.update()
         if one == nil || several == nil || history == nil {
             problem = "Another app already uses ⌃⌥⌘P, ⌃⌥⌘O or ⌃⌥⌘V. Change it there, then open Taboret again."
         }
@@ -139,7 +140,9 @@ final class Store {
     }
 
     func copy(_ colour: Colour, as format: ColourFormat? = nil) {
-        copy((format ?? library.format(forApp: otherApp)).string(for: colour))
+        let text = (format ?? library.format(forApp: otherApp)).string(for: colour)
+        copy(text)
+        Island.shared.show(.colour(colour, text))
     }
 
     func copy(_ text: String) {

@@ -12,6 +12,13 @@ public enum Contrast {
         return (max(x, y) + 0.05) / (min(x, y) + 0.05)
     }
 
+    /// Truncated, never rounded up: 4.499 must not read as 4.50 and fail.
+    public static func shown(_ ratio: Double) -> String { String(format: "%.2f", (ratio * 100).rounded(.down) / 100) }
+
+    public static func grade(_ ratio: Double) -> String {
+        ratio >= Level.aaa.rawValue ? "AAA" : ratio >= Level.aa.rawValue ? "AA" : ratio >= Level.large.rawValue ? "AA Large" : "Fail"
+    }
+
     public enum Level: Double, CaseIterable, Sendable {
         /// Large text at AA, and interface parts.
         case large = 3

@@ -14,6 +14,8 @@ final class SoundStore {
         let name: String
         let icon: NSImage?
         var processes: [AudioObjectID]
+        /// False for one kept only because its volume was changed.
+        var isPlaying = false
     }
 
     private(set) var devices: [Device] = []
@@ -98,6 +100,7 @@ final class SoundStore {
             let plays = AudioObject.get(process, kAudioProcessPropertyIsRunningOutput, or: UInt32(0)) == 1
             guard plays || gains[id] != nil else { continue }
             found[id, default: App(id: id, name: owner.localizedName ?? id, icon: owner.icon, processes: [])].processes.append(process)
+            if plays { found[id]?.isPlaying = true }
         }
         for id in found.keys { found[id]?.processes.sort() }
         let sorted = found.values.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }

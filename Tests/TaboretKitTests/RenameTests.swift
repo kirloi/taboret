@@ -18,6 +18,7 @@ import Testing
 
     @Test func patternNumbersAndCase() throws {
         var rule = RenameRule()
+        rule.mode = .advanced
         rule.pattern = "{name}-{n}"
         rule.letters = .web
         rule.start = 9
@@ -29,6 +30,7 @@ import Testing
     @Test func findPlainAndRegex() throws {
         let urls = try files(["a.b.txt"])
         var rule = RenameRule()
+        rule.mode = .advanced
         rule.find = "."
         rule.replace = "_"
         #expect(Rename.plan(urls, rule: rule)[0].to.lastPathComponent == "a_b.txt")
@@ -43,6 +45,7 @@ import Testing
     @Test func refusesClashesAndBadNames() throws {
         let urls = try files(["a.txt", "b.txt", "taken.txt"])
         var rule = RenameRule()
+        rule.mode = .advanced
         rule.pattern = "same"
         #expect(Rename.plan(Array(urls.prefix(2)), rule: rule).allSatisfy { $0.problem != nil })
         rule.pattern = "TAKEN"
@@ -51,6 +54,47 @@ import Testing
             rule.pattern = bad
             #expect(Rename.plan([urls[0]], rule: rule)[0].problem != nil)
         }
+    }
+
+    @Test func eachModeDoesOneThing() {
+        func name(_ mode: RenameRule.Mode, _ change: (inout RenameRule) -> Void = { _ in }) -> String {
+            var rule = RenameRule()
+            rule.mode = mode
+            // Set for other modes, and must not leak into this one.
+            rule.pattern = "{name}!"
+            change(&rule)
+            return rule.example("Praia azul", ext: "JPG")
+        }
+        #expect(name(.find) { $0.find = "azul"; $0.replace = "sul" } == "Praia sul.JPG")
+        #expect(name(.sequence) { $0.text = "beach-"; $0.start = 7; $0.digits = 3 } == "beach-007.JPG")
+        #expect(name(.compose) { $0.pattern = "{n} {name}" } == "01 Praia azul.JPG")
+        #expect(name(.prefix) { $0.text = "a-" } == "a-Praia azul.JPG")
+        #expect(name(.suffix) { $0.text = "-z" } == "Praia azul-z.JPG")
+        #expect(name(.letters) { $0.letters = .title } == "Praia Azul.JPG")
+        #expect(name(.ext) { $0.newExtension = ".png" } == "Praia azul.png")
+        #expect(name(.ext) == "Praia azul.JPG")
+        #expect(name(.advanced) { $0.letters = .web } == "praia-azul!.JPG")
+    }
+
+    @Test func insertsAndRemovesFromEitherEnd() {
+        func name(_ mode: RenameRule.Mode, _ position: Int, count: Int = 2, fromEnd: Bool = false) -> String {
+            var rule = RenameRule()
+            (rule.mode, rule.text, rule.position, rule.count, rule.fromEnd) = (mode, "--", position, count, fromEnd)
+            return rule.example("abcd", ext: "")
+        }
+        #expect(name(.insert, 1) == "a--bcd" && name(.insert, 1, fromEnd: true) == "abc--d" && name(.insert, 99) == "abcd--")
+        #expect(name(.remove, 1) == "ad" && name(.remove, 0, fromEnd: true) == "ab" && name(.remove, 1, fromEnd: true) == "ad")
+        #expect(name(.remove, 3, count: 9) == "abc" && name(.remove, 9) == "abcd" && name(.remove, 9, fromEnd: true) == "abcd")
+    }
+
+    @Test func newExtensionsSpareFoldersAndRefuseSlashes() throws {
+        let urls = try files(["a.txt"]), app = urls[0].deletingLastPathComponent().appending(path: "Tool.app")
+        try FileManager.default.createDirectory(at: app, withIntermediateDirectories: true)
+        var rule = RenameRule()
+        (rule.mode, rule.newExtension) = (.ext, "md")
+        #expect(Rename.plan(urls + [app], rule: rule).map(\.to.lastPathComponent) == ["a.md", "Tool.app"])
+        rule.newExtension = "a/b"
+        #expect(Rename.plan(urls, rule: rule)[0].problem != nil)
     }
 
     @Test func aFileNamedLikeAPlaceholderKeepsItsName() throws {

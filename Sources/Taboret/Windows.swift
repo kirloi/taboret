@@ -23,6 +23,8 @@ enum Windows {
         NSApp.setActivationPolicy(.regular)
         NSApp.activate()
         cabinet?.makeKeyAndOrderFront(nil)
+        // AppKit would put a focus ring on the eyedropper. Tab still starts there; the clipboard's search keeps it.
+        if Store.shared.openDrawer != .clipboard { Task { cabinet?.makeFirstResponder(nil) } }
     }
 
     static func applyLevel() {

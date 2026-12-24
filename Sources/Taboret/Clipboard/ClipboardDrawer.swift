@@ -30,10 +30,7 @@ struct ClipboardDrawer: View {
         VStack(spacing: 8) {
             RivalNote(names: Rivals.open(Rivals.clipboard), job: "the clipboard")
             if clips.isBlocked {
-                Text("macOS is blocking the clipboard. Allow Taboret in System Settings, Privacy & Security, Paste from Other Apps.")
-                    .font(.caption)
-                    .foregroundStyle(Brand.red)
-                    .fixedSize(horizontal: false, vertical: true)
+                BlockedNote(text: "macOS is blocking the clipboard.", permission: .pasteboard)
             }
             TextField("Search", text: $query)
                 .textFieldStyle(.plain)
@@ -174,7 +171,7 @@ private struct ClipRow: View {
                 HStack(spacing: 10) {
                     thumbnail
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(title).font(.callout).lineLimit(1).truncationMode(.middle)
+                        Text(clip.title).font(.callout).lineLimit(1).truncationMode(.middle)
                         Text(detail).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                     }
                     Spacer(minLength: 4)
@@ -208,37 +205,42 @@ private struct ClipRow: View {
         }
     }
 
-    private var title: String {
-        switch clip.kind {
-        case .files:
-            let paths = clip.text.split(separator: "\n")
-            let first = paths.first.map { ($0 as Substring).split(separator: "/").last.map(String.init) ?? "" } ?? ""
-            return paths.count == 1 ? first : "\(first) and \(paths.count - 1) more"
-        default:
-            // Enough for one line; a megabyte of text would stall the list.
-            return clip.text.prefix(200).split(whereSeparator: \.isNewline).joined(separator: " ")
-        }
-    }
-
     private var detail: String {
         [clip.app, clip.date.formatted(.relative(presentation: .numeric, unitsStyle: .narrow)), clip.pinned ? "pinned" : nil]
             .compactMap { $0 }.joined(separator: " · ")
     }
 
     @ViewBuilder private var thumbnail: some View {
-        if clip.kind == .colour, let colour = Colour(hex: clip.text.trimmingCharacters(in: .whitespacesAndNewlines)) {
-            Circle().fill(Color(colour)).strokeBorder(.primary.opacity(0.1)).frame(width: 30, height: 30)
+        if let colour = clip.colour {
+            RoundedRectangle(cornerRadius: 7).fill(Color(colour)).strokeBorder(.primary.opacity(0.1)).frame(width: 30, height: 30)
         } else if clip.kind == .image, let image = clips.thumbnail(clip) {
             Image(nsImage: image).resizable().scaledToFill().frame(width: 80, height: 52).clipShape(.rect(cornerRadius: 7))
         } else {
-            Image(systemName: symbol)
+            Image(systemName: clip.symbol)
                 .frame(width: 30, height: 30)
                 .background(Brand.tile, in: .rect(cornerRadius: 7))
         }
     }
+}
 
-    private var symbol: String {
-        switch clip.kind {
+extension Clip {
+    /// One line that says what it is.
+    var title: String {
+        switch kind {
+        case .files:
+            let paths = text.split(separator: "\n")
+            let first = paths.first.map { ($0 as Substring).split(separator: "/").last.map(String.init) ?? "" } ?? ""
+            return paths.count == 1 ? first : "\(first) and \(paths.count - 1) more"
+        default:
+            // Enough for one line; a megabyte of text would stall the list.
+            return text.prefix(200).split(whereSeparator: \.isNewline).joined(separator: " ")
+        }
+    }
+
+    var colour: Colour? { kind == .colour ? Colour(hex: text.trimmingCharacters(in: .whitespacesAndNewlines)) : nil }
+
+    var symbol: String {
+        switch kind {
         case .text: "text.alignleft"
         case .link: "link"
         case .colour: "paintpalette"

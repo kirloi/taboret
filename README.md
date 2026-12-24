@@ -42,14 +42,22 @@ maximise and centre at 1200 × 720. In Settings, draw your own or add ready-made
 set at first), and choose what each edge and corner of the screen does when you drag a
 window there. Optional gaps.
 
-### Files
+### Renamer
 
-Rename many files at once: find and replace, numbers, dates, letter case. Every new name is
+Rename many files at once, in ten ways: find and replace, sequence, compose, add a prefix or a
+suffix, insert, remove, change case, set extension, or several together. Every new name is
 shown first, nothing is ever overwritten, and the last rename can be undone.
 
 ### Sound
 
 The output, its volume, and a volume for each app that is playing.
+
+### Dynamic Island
+
+In Settings, off until you turn it on. A solid black pill at the top of the screen, which
+opens when you point at it. It shows the song in Music or Spotify, any other app that is playing, the colours and clips you
+have just taken, how long your Claude Code sessions have been working, and the month with
+your events from Calendar. Each part has its own switch.
 
 ### Mouse
 
@@ -68,7 +76,11 @@ No network, no tracking, no screen recording.
 - **System audio** is asked for only if you lower an app’s volume. macOS then sends that
   app’s sound through Taboret, which plays it back quieter and keeps none of it. The purple
   dot is macOS saying so. At 100% the app is left alone.
-- Take any of these back in System Settings, Privacy & Security.
+- **Automation** is asked for only if the island shows music, to pause it and get the cover.
+- **Calendars** is asked for only if the island shows your events. Taboret only reads them.
+- **Claude** needs no permission: the island reads each session’s status file in
+  `~/.claude/sessions` (its name, state and time), never the conversations.
+- Settings, General lists every permission with a way to its page, where you can take it back.
 - Everything stays in `~/Library/Application Support/Taboret`. The clipboard history is
   readable only by your user, but it isn't encrypted.
 

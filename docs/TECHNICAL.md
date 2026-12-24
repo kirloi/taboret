@@ -7,7 +7,7 @@
 | `Sources/TaboretKit` | Colour, formats, contrast, palettes and their files. No interface; tested |
 | `Sources/Taboret` | The app: menu bar panel, shortcuts, settings |
 | `Sources/Taboret/Cabinet` | The panel and the colour drawer |
-| `Sources/Taboret/Clipboard`, `WindowManager`, `Files`, `Sound`, `Mouse` | One tool each |
+| `Sources/Taboret/Clipboard`, `WindowManager`, `Renamer`, `Sound`, `Mouse` | One tool each |
 
 ## The cabinet
 
@@ -69,6 +69,20 @@ problems and delete confirmations are shown inside it.
 - An event tap for scroll events only, on its own thread. Wheel notches are swallowed and
   played back as pixel steps at 120 per second; `ScrollSmoother` loses none of them.
 - Events that are already continuous (trackpad, Magic Mouse) pass untouched.
+
+## Dynamic Island
+
+- A borderless black panel above the menu bar. Nothing behind it is read. It is never larger
+  than what is drawn, or it would take clicks meant for the menu bar.
+- Music and Spotify tell every app when a song changes (a distributed notification), so
+  no private API is used. For any other app macOS only says that it is playing, not what:
+  Core Audio is asked every two seconds, and the pause button presses the keyboard’s play key.
+- Covers and controls go through `osascript`, in a process of its own, because macOS’s
+  question about permission would freeze the app until answered. Spotify’s cover is only a
+  web address, so its icon is shown instead.
+- Claude Code keeps a status file per session. Its format isn’t documented and may change;
+  a file that isn’t what is expected is ignored. Read every two seconds, only while on.
+- Events come from EventKit, which has every account the Mac’s Calendar has.
 
 ## Logo
 

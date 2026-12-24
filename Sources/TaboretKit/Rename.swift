@@ -1,11 +1,17 @@
 import Foundation
 
-/// How a batch of files is renamed. The extension is never touched.
+/// How a batch of files is renamed: one mode at a time, or several together in `advanced`.
 public struct RenameRule: Equatable, Sendable {
-    public enum Case: String, CaseIterable, Sendable {
-        case keep = "As it is", lower = "lower case", upper = "UPPER CASE", web = "for-the-web"
+    public enum Mode: String, CaseIterable, Sendable {
+        case find = "Find and Replace", sequence = "Sequence", compose = "Compose", prefix = "Add Prefix", suffix = "Add Suffix"
+        case insert = "Insert", remove = "Remove", letters = "Change Case", ext = "Set Extension", advanced = "Advanced"
     }
 
+    public enum Case: String, CaseIterable, Sendable {
+        case keep = "As it is", lower = "lower case", upper = "UPPER CASE", title = "Title Case", web = "for-the-web"
+    }
+
+    public var mode = Mode.find
     public var find = ""
     public var replace = ""
     public var usesRegex = false
@@ -14,34 +20,93 @@ public struct RenameRule: Equatable, Sendable {
     public var pattern = "{name}"
     public var start = 1
     public var digits = 2
+    /// What is added, or the name every numbered file gets.
+    public var text = ""
+    /// Letters to skip before inserting or removing.
+    public var position = 0
+    /// Letters to remove.
+    public var count = 1
+    /// Counts `position` from the end of the name.
+    public var fromEnd = false
+    /// Empty leaves the extension alone.
+    public var newExtension = ""
 
     public init() {}
 
+    /// The rule at work on a name with no file behind it.
+    public func example(_ base: String, ext: String) -> String {
+        let name = name(from: base, number: start, date: Date()) ?? base, ext = self.ext(from: ext)
+        return ext.isEmpty ? name : name + "." + ext
+    }
+
+    /// Only one mode touches it, and never for a folder.
+    func ext(from original: String) -> String {
+        guard mode == .ext else { return original }
+        let new = newExtension.trimmingCharacters(in: CharacterSet(charactersIn: ". "))
+        return new.isEmpty ? original : new
+    }
+
     /// Nil when the regular expression can't be read.
     func name(from original: String, number: Int, date: Date) -> String? {
-        var name = original
-        if !find.isEmpty {
-            if usesRegex {
-                guard let regex = try? NSRegularExpression(pattern: find) else { return nil }
-                name = regex.stringByReplacingMatches(in: name, range: NSRange(name.startIndex..., in: name), withTemplate: replace)
-            } else {
-                name = name.replacingOccurrences(of: find, with: replace)
-            }
+        switch mode {
+        case .find: return replaced(original)
+        case .sequence: return text + padded(number)
+        case .compose: return composed(original, number, date)
+        case .prefix: return text + original
+        case .suffix: return original + text
+        case .insert:
+            var name = original
+            name.insert(contentsOf: text, at: index(in: name))
+            return name
+        case .remove:
+            var name = original
+            let at = index(in: name)
+            let other = fromEnd ? name.index(at, offsetBy: -count, limitedBy: name.startIndex) ?? name.startIndex
+                : name.index(at, offsetBy: count, limitedBy: name.endIndex) ?? name.endIndex
+            name.removeSubrange(min(at, other)..<max(at, other))
+            return name
+        case .letters: return cased(original)
+        case .ext: return original
+        case .advanced: return replaced(original).map { composed(cased($0), number, date) }
         }
+    }
+
+    /// Where `position` falls; past the other end it stops there.
+    private func index(in name: String) -> String.Index {
+        fromEnd ? name.index(name.endIndex, offsetBy: -position, limitedBy: name.startIndex) ?? name.startIndex
+            : name.index(name.startIndex, offsetBy: position, limitedBy: name.endIndex) ?? name.endIndex
+    }
+
+    private func replaced(_ name: String) -> String? {
+        guard !find.isEmpty else { return name }
+        guard usesRegex else { return name.replacingOccurrences(of: find, with: replace) }
+        guard let regex = try? NSRegularExpression(pattern: find) else { return nil }
+        return regex.stringByReplacingMatches(in: name, range: NSRange(name.startIndex..., in: name), withTemplate: replace)
+    }
+
+    private func cased(_ name: String) -> String {
         switch letters {
-        case .keep: break
-        case .lower: name = name.lowercased()
-        case .upper: name = name.uppercased()
+        case .keep: return name
+        case .lower: return name.lowercased()
+        case .upper: return name.uppercased()
+        case .title: return name.capitalized
         case .web:
             let plain = name.folding(options: .diacriticInsensitive, locale: nil).lowercased()
-            name = plain.split { !($0.isASCII && ($0.isLetter || $0.isNumber)) }.joined(separator: "-")
+            return plain.split { !($0.isASCII && ($0.isLetter || $0.isNumber)) }.joined(separator: "-")
         }
+    }
+
+    private func padded(_ number: Int) -> String {
+        let n = String(number)
+        return String(repeating: "0", count: max(0, digits - n.count)) + n
+    }
+
+    private func composed(_ name: String, _ number: Int, _ date: Date) -> String {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyy-MM-dd"
-        let n = String(number), padded = String(repeating: "0", count: max(0, digits - n.count)) + n
         // {name} last: a file called "{n}" must keep its name, not become a number.
-        return pattern.replacingOccurrences(of: "{n}", with: padded)
+        return pattern.replacingOccurrences(of: "{n}", with: padded(number))
             .replacingOccurrences(of: "{date}", with: formatter.string(from: date))
             .replacingOccurrences(of: "{name}", with: name)
     }
@@ -72,10 +137,12 @@ public enum Rename {
             guard let name = rule.name(from: base, number: rule.start + offset, date: values?.contentModificationDate ?? Date()) else {
                 return RenameItem(from: url, to: url, problem: "The regular expression isn’t valid")
             }
-            let full = ext.isEmpty ? name : name + "." + ext
+            // An app without its extension stops being one, so only plain files get a new one.
+            let newExt = values?.isDirectory == true ? ext : rule.ext(from: ext)
+            let full = newExt.isEmpty ? name : name + "." + newExt
             // Built from text, because appending a name with "/" would make a folder of it.
-            guard !name.trimmingCharacters(in: .whitespaces).isEmpty, !name.contains("/"), !name.contains(":"),
-                  !name.contains("\0"), full.utf8.count <= 255 else {
+            guard !name.trimmingCharacters(in: .whitespaces).isEmpty, !full.contains("/"), !full.contains(":"),
+                  !full.contains("\0"), full.utf8.count <= 255 else {
                 return RenameItem(from: url, to: url, problem: name.isEmpty ? "The name would be empty" : "This name isn’t allowed")
             }
             return RenameItem(from: url, to: url.deletingLastPathComponent().appending(path: full), problem: nil)

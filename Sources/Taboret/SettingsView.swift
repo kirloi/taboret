@@ -3,7 +3,7 @@ import TaboretKit
 import UniformTypeIdentifiers
 
 enum SettingsPage: String, CaseIterable {
-    case general = "General", formats = "Formats", apps = "Smart Formats", clipboard = "Clipboard", windows = "Windows", mouse = "Mouse"
+    case general = "General", formats = "Formats", apps = "Smart Formats", clipboard = "Clipboard", windows = "Windows", mouse = "Mouse", island = "Island"
 
     var symbol: String {
         switch self {
@@ -13,6 +13,7 @@ enum SettingsPage: String, CaseIterable {
         case .clipboard: "list.clipboard"
         case .windows: "macwindow.on.rectangle"
         case .mouse: "computermouse"
+        case .island: Glyph.island
         }
     }
 }
@@ -38,15 +39,17 @@ struct SettingsView: View {
             case .clipboard: ClipboardSettings()
             case .windows: WindowSettings()
             case .mouse: MouseSettings()
+            case .island: IslandSettings()
             }
         }
         .padding(12)
-        .frame(width: 520)
+        .frame(width: 580)
+        .buttonStyle(TileButton())
         .tint(Brand.ink)
     }
 }
 
-/// A tab with its icon above its name, so six fit in a row.
+/// A tab with its icon above its name, so seven fit in a row.
 private struct PageTab: View {
     let title: String, symbol: String, isOn: Bool
     let action: () -> Void
@@ -55,7 +58,7 @@ private struct PageTab: View {
     var body: some View {
         Button(action: action) {
             VStack(spacing: 4) {
-                Image(systemName: symbol).font(.system(size: 16)).frame(height: 18)
+                Glyph(name: symbol).font(.system(size: 16)).frame(height: 18)
                 Text(title).font(.caption.weight(isOn ? .semibold : .regular)).lineLimit(1)
             }
             .foregroundStyle(isOn ? Brand.onInk : Brand.ink)
@@ -123,14 +126,19 @@ private struct GeneralSettings: View {
                 }
             }
         }
+        Card(title: "Startup", symbol: "power") {
+            LoginSwitch()
+            Text("Starts in the menu bar, without opening the window.").font(.caption).foregroundStyle(.secondary)
+        }
         Card(title: "Shortcuts", symbol: "keyboard") {
             shortcut("Pick a colour", "⌃⌥⌘P")
             shortcut("Pick several, until Esc", "⌃⌥⌘O")
             shortcut("Clipboard history", "⌃⌥⌘V")
         }
         Card(title: "Privacy", symbol: "lock.shield") {
-            Text("No network. Taboret never sees your screen: macOS draws the loupe and hands over only the colour you choose. The clipboard is read only while its history is on. Moving windows, smoothing the wheel and lowering an app’s sound each start only when you turn them on.")
-                .font(.callout)
+            PermissionList()
+            Text("Each is asked for only when you turn on what needs it. No network, and Taboret never sees your screen: macOS draws the loupe and hands over only the colour you choose.")
+                .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -208,7 +216,7 @@ private struct AppFormatSettings: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             ForEach(store.library.appFormats.keys.sorted(), id: \.self) { app in row(app) }
-            Button("Add App…", systemImage: "plus", action: addApp).buttonStyle(.borderless)
+            Button("Add App…", systemImage: "plus", action: addApp)
         }
     }
 
@@ -271,7 +279,7 @@ private struct ClipboardSettings: View {
                     IconButton(title: "Keep from this app again", symbol: "trash", size: 20) { clips.excluded.removeAll { $0 == id } }
                 }
             }
-            Button("Add App…", systemImage: "plus", action: addApp).buttonStyle(.borderless)
+            Button("Add App…", systemImage: "plus", action: addApp)
         }
     }
 

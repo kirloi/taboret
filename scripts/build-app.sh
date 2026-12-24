@@ -33,6 +33,8 @@ cat > "$CONTENTS/Info.plist" <<PLIST
   <key>LSApplicationCategoryType</key><string>public.app-category.graphics-design</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>LSUIElement</key><true/>
+  <key>NSAppleEventsUsageDescription</key><string>To pause and skip songs in Music or Spotify, and to show the cover.</string>
+  <key>NSCalendarsFullAccessUsageDescription</key><string>To show your events in the island. Taboret only reads them.</string>
   <key>NSAudioCaptureUsageDescription</key><string>To change the volume of one app, Taboret plays its sound back at the level you choose. Nothing is recorded.</string>
   <key>NSHumanReadableCopyright</key><string>GPL-3.0</string>
 </dict></plist>
@@ -41,7 +43,7 @@ PLIST
 if [ -z "${SIGN_IDENTITY:-}" ] && security find-identity -p codesigning | grep -q '"Taboret Signing"'; then
   SIGN_IDENTITY="Taboret Signing"
 fi
-codesign --force --options runtime --sign "${SIGN_IDENTITY:--}" "$APP"
+codesign --force --options runtime --entitlements scripts/Taboret.entitlements --sign "${SIGN_IDENTITY:--}" "$APP"
 codesign --verify --deep --strict "$APP"
 if grep -rlaE "/Users/[A-Za-z0-9._-]+/" "$APP"; then
   echo "These files carry personal paths (above)" >&2; exit 1

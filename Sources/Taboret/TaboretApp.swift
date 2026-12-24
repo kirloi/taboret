@@ -30,7 +30,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // A menu bar app: no Dock icon. Info.plist says so too; this covers `swift run`.
             NSApp.setActivationPolicy(.accessory)
             Store.shared.start()
-            Windows.showCabinet()
+            // Opened by hand it shows its window; at login it stays out of the way.
+            let event = NSAppleEventManager.shared().currentAppleEvent
+            let atLogin = event?.eventID == kAEOpenApplication
+                && event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
+            if !atLogin { Windows.showCabinet() }
         }
     }
 
