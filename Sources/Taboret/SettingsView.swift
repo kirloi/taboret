@@ -93,24 +93,26 @@ private struct MouseSettings: View {
             SwitchRow(title: "Turn the wheel’s direction around, for the mouse only", isOn: $mouse.reversed)
         }
         .disabled(!mouse.isOn)
-        Card(title: "Apps", symbol: "hand.raised") {
+        Card(title: "Smooth in", symbol: "hand.raised") {
             HStack(spacing: 5) {
-                Tile(title: "Smooth every app", isOn: !mouse.rules.onlyListed) { mouse.rules.onlyListed = false }
-                Tile(title: "Only the ones below", isOn: mouse.rules.onlyListed) { mouse.rules.onlyListed = true }
+                Tile(title: "Every app except…", isOn: !mouse.rules.onlyListed) { mouse.rules.onlyListed = false }
+                Tile(title: "Only these apps", isOn: mouse.rules.onlyListed) { mouse.rules.onlyListed = true }
+            }
+            if mouse.rules.apps.isEmpty {
+                Text(mouse.rules.onlyListed ? "No apps yet, so nothing is smoothed." : "No exceptions yet, so every app is smoothed.").explains()
             }
             // The window is as tall as its content, and a long list would take it off the screen.
             if mouse.rules.apps.count > 4 { ScrollView { exceptions }.frame(height: 330) } else { exceptions }
             HStack {
-                Menu("Add App", systemImage: "plus") {
+                Menu("Add a Running App", systemImage: "plus") {
                     ForEach(running, id: \.self) { id in
                         Button(AppLabel.name(id)) { mouse.rules.add(id, feel: mouse.feel) }
                     }
-                    Divider()
-                    Button("Other…") { if let id = FileChooser.app() { mouse.rules.add(id, feel: mouse.feel) } }
                 }
                 .menuStyle(.button)
                 .menuIndicator(.hidden)
                 .fixedSize()
+                Button("Choose an App…") { if let id = FileChooser.app() { mouse.rules.add(id, feel: mouse.feel) } }
                 Spacer()
             }
             Text("The app under the pointer counts, even with another one in front.").explains()
