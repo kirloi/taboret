@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-24
+
+### Changed
+- Smooth scrolling says plainly which apps it works in: every app except the ones you add, or only those. Add one that is open, or choose any other.
+
 ## [1.1.0] - 2026-12-24
 
 ### Added
