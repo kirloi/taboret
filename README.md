@@ -1,108 +1,105 @@
-<img src="assets/logo.svg" width="96" alt="">
+<p align="center">
+  <img src="assets/logo.svg" width="160" alt="Taboret logo">
+</p>
 
-# Taboret
+<h1 align="center">Taboret</h1>
 
-A small macOS app for designers: colour first, and the everyday tools in the same drawer.
+<p align="center">
+  <strong>Your colours, one drawer away.</strong><br>
+  Colours, clipboard, windows, file names and sound, in one small Mac app for designers.
+</p>
 
-**[Download Taboret](https://github.com/kirloi/taboret/releases/latest)**, free and open source,
-for Apple silicon and macOS 26 or later.
+<p align="center">
+  <a href="https://github.com/kirloi/taboret/releases/latest"><strong>Download Taboret for Mac</strong></a><br>
+  <sub>Free and open source. For Apple silicon, macOS 26 or later.</sub>
+</p>
 
-Open the disk image and drag Taboret to Applications. It isn’t signed with an Apple developer
-certificate, so the first time macOS stops it: press Done, go to System Settings, Privacy & Security, and press **Open Anyway**.
+<p align="center">
+  <img src="assets/screenshots/colour.png" width="800" alt="Taboret’s colour drawer, with the colour history and three palettes">
+</p>
 
-## What it does
+A taboret is the little cabinet beside an artist’s desk, with everything within reach.
+This one lives in your menu bar, and opens as a window when you want more room. Each tool
+has its own drawer, and the ones you don’t need stay shut.
 
-A drawer for each tool: stacked in the menu bar, side by side in the window, which you
-can drag wider. The menu bar icon can be in colour or in black and white.
+## Pick it, keep it, use it anywhere
 
-### Colour
+See a colour you like? Press ⌃⌥⌘P and click it, in any app. Pick several in a row, make a
+palette, or drop in a picture and get one from it.
 
-- Pick any colour on the screen, one or several in a row, from anywhere.
-- History and palettes.
-- Import and export: ASE, macOS colour lists, GIMP, JSON, CSS and SCSS.
-- Copy as hex, rgb, hsl, oklch, SwiftUI, AppKit or your own format.
-- Smart formats: a different format for each app you are working in.
-- A colour board with hue, saturation and lightness sliders, and shades from 50 to 900.
-- A palette from any picture: choose it, or drop it on the drawer.
-- WCAG contrast check, with a fix that keeps your hue, and how the pair looks with colour
-  blindness.
+Taboret copies each colour the way you need it: hex, rgb, hsl, oklch, SwiftUI, AppKit or
+your own format. It can even remember a different one for each app.
 
-| Shortcut | What it does |
-|---|---|
-| ⌃⌥⌘P | Pick a colour |
-| ⌃⌥⌘O | Pick several, until Esc |
-| ⌃⌥⌘V | Clipboard history |
+<p align="center">
+  <img src="assets/screenshots/board.png" width="800" alt="The colour board in dark mode, with sliders, values and shades">
+</p>
 
-Settings, Shortcuts has these, the windows’ and more that start empty: change any of them.
+Mix on the colour board, get the shades from 50 to 900, and check that text can be read
+on its background. If it can’t, Fix finds the closest colour that works. Palettes come and
+go as ASE, macOS colour lists, GIMP, JSON, CSS or SCSS.
 
-### Clipboard
+## Copy now, paste later
 
-Off until you turn it on. Keeps text, links, colours, images and files, 10 to 100 of
-them; pinned ones are never removed. Search, filter by type, and copy with or without
-formatting. Space shows an image or a text in full.
+The clipboard drawer remembers text, links, colours, images and files. Search it, pin what
+you use every day, and press Space to see a clip in full.
 
-### Windows
+<p align="center">
+  <img src="assets/screenshots/clipboard.png" width="800" alt="The clipboard drawer in dark mode, with text, colours, a file and a link">
+</p>
 
-Off until you turn it on. Starts with five layouts: left half, right half, bottom left,
-maximise and centre at 1200 × 720. In Settings, draw your own or add ready-made quarters and thirds, give each a shortcut (none is
-set at first), and choose what each edge and corner of the screen does when you drag a
-window there. Optional gaps.
+## Goodbye, IMG_4021
 
-### Renamer
+Rename a whole folder in one go: number the files, find and replace, change the case, or
+do several things together. You see every new name first, nothing is overwritten, and the
+last rename can be undone.
 
-Rename many files at once, in ten ways: find and replace, sequence, compose, add a prefix or a
-suffix, insert, remove, change case, set extension, or several together. Every new name is
-shown first, nothing is ever overwritten, and the last rename can be undone.
+<p align="center">
+  <img src="assets/screenshots/renamer.png" width="800" alt="The renamer giving four photos a new name and a number">
+</p>
 
-### Sound
+## The rest of the day, at the top of the screen
 
-The output, its volume, and a volume for each app that is playing.
+Turn on the Dynamic Island for your next event, the music that’s playing, and the colours
+and clips you’ve just taken. Use Claude Code? It shows how long it has been working, too.
+It keeps out of the way of full screen apps.
 
-### Dynamic Island
+<p align="center">
+  <img src="assets/screenshots/island.png" width="480" alt="The Dynamic Island open, with the month, two events, a song and recent colours">
+</p>
 
-In Settings, off until you turn it on. A solid black pill at the top of the screen, which
-opens when you point at it or, if you prefer, with a click. It never shows over a full screen app. In this order, it shows your next
-event of the day, the music or app that is playing, and how long your Claude Code sessions have
-been working, with the colours and clips you have just taken. Open, it has the month and the
-day's events from Calendar. Each part has its own switch.
+<p align="center"><sub>The names, events and files in these pictures are made up.</sub></p>
 
-### Mouse
+## Made to stay out of your way
 
-In Settings, off until you turn it on. Smooth scrolling for a mouse with a wheel; trackpads
-are left alone. Leave some apps out, smooth only the ones you choose, or give one its own
-distance, glide and direction.
+- **Put windows in their place.** With a click, a shortcut, or by dragging them to an edge.
+  Start with five layouts, or draw your own.
+- **Turn down one app, not all of them.** Each app that’s playing has its own volume.
+- **Scroll smoothly with a wheel mouse.** Leave some apps out, or give one its own feel.
+- **Use your own shortcuts.** Change any of them, or leave them empty.
+- **Turn on only what you want.** The clipboard, windows, scrolling and island start off.
+- **Light or dark.** With a menu bar icon in colour or in black and white.
 
-## Privacy
+## Your work stays yours
 
-No tracking, no screen recording, and no network unless you ask for it.
+Everything stays on your Mac, with no account and no tracking. Taboret never records your
+screen: macOS’s own loupe picks the colours. What password managers mark as secret is never
+kept. It asks for a permission only when a tool needs it, and Settings has a switch to take each one back.
 
-- **Updates**: off until you turn it on in Settings, General. Then Taboret asks GitHub once a
-  day whether there is a new version, without saying anything about you, and shows a link. It
-  downloads nothing by itself. This is the only time it goes online.
-- **Colours** are picked with the macOS loupe, so Taboret never sees your screen.
-- **The clipboard** is read only while its history is on. macOS may ask you to allow it.
-  What password managers mark as secret is never kept, and you can exclude apps.
-- **Accessibility** is asked for only if you turn on Windows or smooth scrolling. It is used
-  to move windows and to read the wheel, never the keyboard.
-- **System audio** is asked for only if you lower an app’s volume. macOS then sends that
-  app’s sound through Taboret, which plays it back quieter and keeps none of it. The purple
-  dot is macOS saying so. At 100% the app is left alone.
-- **Automation** is asked for only if the island shows music, to pause it and get the cover.
-- **Calendars** is asked for only if the island shows your events. Taboret only reads them.
-- **Claude** needs no permission: the island reads each session’s status file in
-  `~/.claude/sessions` (its name, state and time), never the conversations.
-- Settings, General has a switch for every permission. Off, Taboret stops using it at once
-  and hands it back to macOS.
-- Everything stays in `~/Library/Application Support/Taboret`. The clipboard history is
-  readable only by your user, but it isn't encrypted.
+It goes online for one thing only, and only if you turn it on: asking GitHub once a day
+whether there’s a new version. [See what each permission is for](docs/TECHNICAL.md#permissions).
 
-## Build
+## Get started
 
-Apple silicon, macOS 26 or later, Xcode 26 or later.
+1. [Download the latest version](https://github.com/kirloi/taboret/releases/latest), open
+   it, and drag Taboret to the Applications folder.
+2. Open it. macOS will block it the first time, because the app isn’t signed with an
+   Apple developer certificate. Press **Done**.
+3. Go to System Settings, Privacy & Security, and press **Open Anyway**.
 
-```sh
-swift test
-scripts/build-app.sh   # dist/Taboret.app
-```
+Found a bug, or missing something? [Open an issue](https://github.com/kirloi/taboret/issues).
 
-How it works: [docs/TECHNICAL.md](docs/TECHNICAL.md). Licence: GPL-3.0.
+---
+
+<sub>Curious how it works, or want to build it yourself? Read the
+[technical notes](docs/TECHNICAL.md). Taboret is free software under the
+[GPL-3.0](LICENSE). It isn’t affiliated with Apple or Anthropic.</sub>

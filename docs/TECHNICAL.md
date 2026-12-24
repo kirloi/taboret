@@ -1,5 +1,14 @@
 # Technical notes
 
+## Build it
+
+Apple silicon, macOS 26 or later, Xcode 26 or later.
+
+```sh
+swift test
+scripts/build-app.sh   # dist/Taboret.app
+```
+
 ## Layout
 
 | Where | What |
@@ -57,6 +66,28 @@ problems and delete confirmations are shown inside it.
   identifier, so macOS asks again next time. The choice alone already stops its use, in case
   macOS keeps the permission.
 - macOS doesn’t say whether app volume is allowed, so its switch shows only the choice.
+
+What each one is for:
+
+- **Updates**: off until you turn it on in Settings, General. Then Taboret asks GitHub once a
+  day whether there is a new version, without saying anything about you, and shows a link. It
+  downloads nothing by itself. This is the only time it goes online.
+- **Colours** are picked with the macOS loupe, so Taboret never sees your screen.
+- **The clipboard** is read only while its history is on. macOS may ask you to allow it.
+  What password managers mark as secret is never kept, and you can exclude apps.
+- **Accessibility** is asked for only if you turn on Windows or smooth scrolling. It is used
+  to move windows and to read the wheel, never the keyboard.
+- **System audio** is asked for only if you lower an app’s volume. macOS then sends that
+  app’s sound through Taboret, which plays it back quieter and keeps none of it. The purple
+  dot is macOS saying so. At 100% the app is left alone.
+- **Automation** is asked for only if the island shows music, to pause it and get the cover.
+- **Calendars** is asked for only if the island shows your events. Taboret only reads them.
+- **Claude** needs no permission: the island reads each session’s status file in
+  `~/.claude/sessions` (its name, state and time), never the conversations.
+- Settings, General has a switch for every permission. Off, Taboret stops using it at once
+  and hands it back to macOS.
+- Everything stays in `~/Library/Application Support/Taboret`. The clipboard history is
+  readable only by your user, but it isn't encrypted.
 
 ## Renaming
 
