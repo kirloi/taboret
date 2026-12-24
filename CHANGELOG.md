@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-24
+
+### Added
+- Drag a side of the window to make the open drawer wider. It stays that way.
+
+### Changed
+- The drawers follow the order of the switches at the foot: Clipboard and Windows first, then Colour, Renamer and Sound.
+- Larger, bolder buttons over the colour, and a palette for the colour board.
+
+### Removed
+- The three colour buttons at the top: the Colour drawer has the same ones.
+
 ## [1.0.0] - 2026-12-24
 
 The first release.
