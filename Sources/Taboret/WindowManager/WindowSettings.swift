@@ -3,7 +3,7 @@ import TaboretKit
 
 /// Draw the layouts, give them shortcuts and say what each edge of the screen does.
 struct WindowSettings: View {
-    private let manager = WindowManager.shared
+    @Bindable private var manager = WindowManager.shared
     @State private var selected: UUID?
 
     var body: some View {
@@ -17,14 +17,14 @@ struct WindowSettings: View {
             }
         }
         Card(title: "Layouts", symbol: "rectangle.split.2x1") {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: 6), spacing: 5) {
+            LazyVGrid(columns: .equal(6), spacing: 5) {
                 ForEach(manager.plan.zones) { choice($0) }
                 add
             }
             if let zone = current { editor(zone) }
         }
         Card(title: "Dragging a window to", symbol: "cursorarrow.motionlines") {
-            SwitchRow(title: "Snap when dragged to an edge or corner", isOn: Binding(get: { manager.snaps }, set: { manager.snaps = $0 }))
+            SwitchRow(title: "Snap when dragged to an edge or corner", isOn: $manager.snaps)
             edges.disabled(!manager.snaps).opacity(manager.snaps ? 1 : 0.4)
         }
         Card(title: "Other shortcuts", symbol: "keyboard") {
@@ -97,7 +97,7 @@ struct WindowSettings: View {
                     }
                 }
                 Text(zone.cells.map(Self.size) ?? (zone.size == nil ? "Centred, at the size it has. Drag on the screen to give it a place instead." : "Centred, at this size."))
-                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    .explains()
                 Spacer(minLength: 0)
                 Button("Delete", role: .destructive) {
                     manager.plan.remove(zone.id)

@@ -21,18 +21,16 @@ struct BoardView: View {
             ColourSquare(value: $store.board).frame(height: 116).clipShape(.rect(cornerRadius: 11))
 
             VStack(spacing: 7) {
-                slider("H", "Hue", $store.board.hue, top: 360, stops: stride(from: 0.0, through: 360, by: 60).map {
-                    HSL(hue: $0, saturation: 1, lightness: 0.5)
-                })
-                slider("S", "Saturation", $store.board.saturation, top: 1, stops: [0.0, 1].map {
-                    HSL(hue: value.hue, saturation: $0, lightness: value.lightness)
-                })
-                slider("L", "Lightness", $store.board.lightness, top: 1, stops: [0.0, 0.25, 0.5, 0.75, 1].map {
-                    HSL(hue: value.hue, saturation: value.saturation, lightness: $0)
-                })
+                ForEach(HSLPart.allCases, id: \.self) { part in
+                    HStack(spacing: 8) {
+                        Text(part.rawValue.prefix(1)).font(.callout.monospaced()).foregroundStyle(.secondary).accessibilityHidden(true)
+                        HSLSlider(name: part.rawValue, part: part, value: $store.board, thumb: value.colour)
+                        NumberField(name: part.rawValue, value: $store.board[dynamicMember: part.path], scale: part == .hue ? 1 : 100)
+                    }
+                }
             }
 
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), alignment: .leading, spacing: 7) {
+            LazyVGrid(columns: .equal(3, spacing: 8), alignment: .leading, spacing: 7) {
                 ForEach(BoardField.allCases, id: \.self) { ValueField(field: $0) }
                 Button("Save Shades") {
                     store.addPalette(Palette(name: ColourNames.name(for: value.colour) + " shades", swatches: ColourScale.make(from: value.colour)))
@@ -44,14 +42,6 @@ struct BoardView: View {
         }
         .padding(.horizontal, 12)
         .padding(.top, 12)
-    }
-
-    private func slider(_ letter: String, _ name: String, _ value: Binding<Double>, top: Double, stops: [HSL]) -> some View {
-        HStack(spacing: 8) {
-            Text(letter).font(.callout.monospaced()).foregroundStyle(.secondary).accessibilityHidden(true)
-            GradientSlider(name: name, value: value, top: top, colours: stops.map(\.colour), thumb: store.board.colour)
-            NumberField(name: name, value: value, scale: top == 1 ? 100 : 1)
-        }
     }
 }
 
@@ -82,32 +72,33 @@ private struct ColourSquare: View {
     }
 }
 
-struct GradientSlider: View {
+/// Moves one part of a colour, over the colours it can give.
+struct HSLSlider: View {
     let name: String
-    @Binding var value: Double
-    let top: Double
-    let colours: [Colour]
+    let part: HSLPart
+    @Binding var value: HSL
     let thumb: Colour
     private let size: CGFloat = 18
 
     var body: some View {
+        let top = part.top, at = value[keyPath: part.path]
         GeometryReader { box in
             let room = max(box.size.width - size, 1)
             ZStack(alignment: .leading) {
-                Capsule().fill(LinearGradient(colors: colours.map { Color($0) }, startPoint: .leading, endPoint: .trailing))
+                Capsule().fill(LinearGradient(colors: part.stops(value).map { Color($0) }, startPoint: .leading, endPoint: .trailing))
                     .strokeBorder(.primary.opacity(0.12))
                     .frame(height: 12)
-                Thumb(colour: thumb, size: size).offset(x: value / top * room)
+                Thumb(colour: thumb, size: size).offset(x: at / top * room)
             }
             .frame(height: box.size.height)
             .contentShape(.rect)
-            .gesture(DragGesture(minimumDistance: 0).onChanged { value = ($0.location.x - size / 2) / room * top })
+            .gesture(DragGesture(minimumDistance: 0).onChanged { value[keyPath: part.path] = ($0.location.x - size / 2) / room * top })
         }
         .frame(height: 20)
         .accessibilityElement()
         .accessibilityLabel(name)
-        .accessibilityValue("\(Int((value / top * 100).rounded())) percent")
-        .accessibilityAdjustableAction { value += ($0 == .increment ? 1 : -1) * top / 100 }
+        .accessibilityValue("\(Int((at / top * 100).rounded())) percent")
+        .accessibilityAdjustableAction { value[keyPath: part.path] += ($0 == .increment ? 1 : -1) * top / 100 }
     }
 }
 

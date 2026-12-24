@@ -40,31 +40,17 @@ final class WindowManager {
     /// While a shortcut is being chosen ours are let go, or they would act instead of being typed.
     var isRecording = false { didSet { if isRecording != oldValue { update() } } }
 
-    private var keys: [UInt32] = []
+    private var keys = HotKeys<WindowAction>()
     private var monitor: Any?
     /// Where each window was before Taboret moved it, and where Taboret left it.
     private var moved: [(window: AXUIElement, before: CGRect, after: CGRect)] = []
 
     func update() {
-        keys.forEach(HotKey.unregister)
-        keys = []
+        refused = keys.set(isOn && !isRecording ? plan.actions.map { ($0, plan[shortcut: $0]) } : []) { WindowManager.shared.perform($0) }
         if let monitor { NSEvent.removeMonitor(monitor) }
         monitor = nil
         drag = nil
-        refused = []
-        guard isOn else { return }
-
-        if !isRecording {
-            for action in plan.actions {
-                guard let shortcut = plan[shortcut: action] else { continue }
-                if let key = HotKey.register(keyCode: shortcut.keyCode, modifiers: shortcut.modifiers, action: { WindowManager.shared.perform(action) }) {
-                    keys.append(key)
-                } else {
-                    refused.insert(action)
-                }
-            }
-        }
-        if snaps {
+        if isOn, snaps {
             monitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDragged, .leftMouseUp]) { event in
                 let up = event.type == .leftMouseUp
                 MainActor.assumeIsolated { up ? WindowManager.shared.dropped() : WindowManager.shared.dragged() }
@@ -221,14 +207,8 @@ final class WindowManager {
 @MainActor
 private final class SnapShade {
     private lazy var panel: NSPanel = {
-        let panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
-        panel.isOpaque = false
-        panel.backgroundColor = .clear
-        panel.hasShadow = false
+        let panel = NSPanel.overlay(level: .floating, on: [.canJoinAllSpaces, .fullScreenAuxiliary])
         panel.ignoresMouseEvents = true
-        panel.hidesOnDeactivate = false
-        panel.level = .floating
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         let view = NSView()
         view.wantsLayer = true
         view.layer?.backgroundColor = NSColor(white: 0.5, alpha: 0.28).cgColor

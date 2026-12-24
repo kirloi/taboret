@@ -62,8 +62,9 @@ enum Permission: String, CaseIterable {
     }
 
     @MainActor func open() {
-        if self == .accessibility { return Accessibility.shared.openSettings() }
+        if self == .accessibility { Permissions.shared.want(self) }
         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?\(pane)")!)
+        if self == .accessibility { Accessibility.shared.wait() }
     }
 }
 
@@ -136,18 +137,8 @@ final class Permissions {
     /// An app may reset its own permissions, with macOS's tool for it. The next use asks again.
     private func handBack(_ permission: Permission) async {
         guard let id = Bundle.main.bundleIdentifier else { return }
-        let service = permission.service
-        let done = await Task.detached {
-            let process = Process()
-            process.executableURL = URL(filePath: "/usr/bin/tccutil")
-            process.arguments = ["reset", service, id]
-            process.standardOutput = FileHandle.nullDevice
-            process.standardError = FileHandle.nullDevice
-            do { try process.run() } catch { return false }
-            process.waitUntilExit()
-            return process.terminationStatus == 0
-        }.value
-        if !done { Store.shared.problem = "Taboret no longer uses \(permission.rawValue), but macOS still lists it as allowed. You can remove it in System Settings." }
+        let answer = await Tool.run("/usr/bin/tccutil", ["reset", permission.service, id])
+        if !answer.worked { Store.shared.problem = "Taboret no longer uses \(permission.rawValue), but macOS still lists it as allowed. You can remove it in System Settings." }
     }
 }
 

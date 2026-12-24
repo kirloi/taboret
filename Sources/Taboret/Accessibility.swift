@@ -20,8 +20,7 @@ final class Accessibility {
 
     /// Before the permission is handed back.
     func letGo() {
-        timer?.invalidate()
-        timer = nil
+        stopWaiting()
         isGranted = false
         MouseStore.shared.update()
     }
@@ -29,31 +28,21 @@ final class Accessibility {
     /// It may have been given or taken in System Settings.
     func refresh() {
         let now = AXIsProcessTrusted() && !Permissions.shared.isOff(.accessibility)
+        if now { stopWaiting() }
         guard now != isGranted else { return }
         isGranted = now
         MouseStore.shared.update()
     }
 
-    func openSettings() {
-        Permissions.shared.want(.accessibility)
-        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
-        wait()
-    }
-
     /// macOS doesn't tell an app when it is allowed, so it is asked once a second until it is.
     func wait() {
         guard !isGranted, timer == nil, !Permissions.shared.isOff(.accessibility) else { return }
-        timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in
-            MainActor.assumeIsolated { Accessibility.shared.check() }
-        }
+        timer = .every(1) { Accessibility.shared.refresh() }
     }
 
-    private func check() {
-        guard AXIsProcessTrusted() else { return }
-        isGranted = true
+    private func stopWaiting() {
         timer?.invalidate()
         timer = nil
-        MouseStore.shared.update()
     }
 }
 

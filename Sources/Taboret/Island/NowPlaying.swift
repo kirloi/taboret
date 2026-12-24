@@ -43,10 +43,7 @@ final class NowPlaying {
             if player.isOpen { ask(player) }
         }
         listen()
-        let timer = Timer(timeInterval: 2, repeats: true) { _ in MainActor.assumeIsolated { NowPlaying.shared.listen() } }
-        timer.tolerance = 0.5
-        RunLoop.main.add(timer, forMode: .common)
-        self.timer = timer
+        timer = .every(2) { NowPlaying.shared.listen() }
         quitting = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main) { notice in
             let id = (notice.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.bundleIdentifier
             MainActor.assumeIsolated { if let id, id == NowPlaying.shared.player?.rawValue { NowPlaying.shared.clear() } }
@@ -161,20 +158,9 @@ final class NowPlaying {
     private func run(_ script: String) async -> String? {
         guard !Permissions.shared.isOff(.automation) else { return nil }
         Permissions.shared.want(.automation)
-        let result: (text: String?, refused: Bool) = await Task.detached {
-            let process = Process(), out = Pipe(), errors = Pipe()
-            process.executableURL = URL(filePath: "/usr/bin/osascript")
-            process.arguments = ["-e", script]
-            process.standardOutput = out
-            process.standardError = errors
-            do { try process.run() } catch { return (nil, false) }
-            let data = out.fileHandleForReading.readDataToEndOfFile()
-            let problem = String(decoding: errors.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
-            process.waitUntilExit()
-            // -1743: the user said no.
-            return (process.terminationStatus == 0 ? String(decoding: data, as: UTF8.self) : nil, problem.contains("-1743"))
-        }.value
-        isRefused = result.refused
-        return result.text
+        let answer = await Tool.run("/usr/bin/osascript", ["-e", script])
+        // -1743: the user said no.
+        isRefused = answer.problem.contains("-1743")
+        return answer.worked ? answer.text : nil
     }
 }

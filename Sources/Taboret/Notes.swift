@@ -29,18 +29,8 @@ struct Welcome: View {
 /// Says that Accessibility is still missing, and opens the right page.
 struct AccessNote: View {
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            if Permissions.shared.isOff(.accessibility) {
-                Text("Accessibility is turned off in Taboret’s settings.").fixedSize(horizontal: false, vertical: true)
-                Button("Turn On") { Permissions.shared.turnOn(.accessibility) }
-            } else {
-                Text("Allow Taboret in System Settings, Privacy & Security, Accessibility. If it is on there and this stays, remove it from that list with − and add it again.")
-                    .fixedSize(horizontal: false, vertical: true)
-                Button("Open Accessibility Settings") { Accessibility.shared.openSettings() }
-            }
-        }
-        .noteBox()
-        .onAppear { Accessibility.shared.wait() }
+        BlockedNote(text: "Allow Taboret in System Settings, Privacy & Security, Accessibility. If it is on there and this stays, remove it from that list with − and add it again.", permission: .accessibility)
+            .onAppear { Accessibility.shared.wait() }
     }
 }
 
@@ -89,7 +79,29 @@ struct SwitchRow: View {
     }
 }
 
+/// The two tiles that turn a tool off and on.
+struct OffOn: View {
+    @Binding var isOn: Bool
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Tile(title: "Off", isOn: !isOn) { isOn = false }
+            Tile(title: "On", isOn: isOn) { isOn = true }
+        }
+    }
+}
+
+extension [GridItem] {
+    /// Columns that share the width.
+    static func equal(_ count: Int, spacing: CGFloat = 5) -> Self { Array(repeating: GridItem(.flexible(), spacing: spacing), count: count) }
+}
+
 extension View {
+    /// Quiet text that explains, on as many lines as it takes.
+    func explains(_ font: Font = .caption) -> some View {
+        self.font(font).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+    }
+
     func noteBox() -> some View {
         font(.caption).frame(maxWidth: .infinity, alignment: .leading).padding(10)
             .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Brand.red.opacity(0.7)))

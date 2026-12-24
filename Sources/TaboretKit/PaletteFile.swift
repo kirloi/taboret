@@ -46,8 +46,7 @@ public enum PaletteFile: String, CaseIterable, Sendable {
         case .clr:
             guard let list = NSColorList(name: title, fromFile: url.path) else { throw Unreadable("This colour list can't be opened.") }
             palette = Palette(name: title, swatches: list.allKeys.compactMap { key in
-                guard let c = list.color(withKey: key)?.usingColorSpace(.sRGB) else { return nil }
-                return Swatch(name: key, colour: Colour(red: c.redComponent, green: c.greenComponent, blue: c.blueComponent))
+                list.color(withKey: key).flatMap(Colour.init).map { Swatch(name: key, colour: $0) }
             })
         case .ase:
             palette = try ASE.read(try Data(contentsOf: url), name: title)

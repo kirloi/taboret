@@ -72,9 +72,7 @@ struct SoundDrawer: View {
                 if sound.silent.contains(app.id), sound.gain(app) > 0 { silence(app) }
             }
             Text("Lowering an app passes its sound through Taboret, so macOS asks for permission and shows its recording dot. Nothing is recorded or kept. At 100 the app is left alone.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+                .explains()
                 .padding(.top, 4)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

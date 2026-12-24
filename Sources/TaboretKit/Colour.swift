@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 
 /// An opaque sRGB colour. Channels are 0...1.
 /// sRGB only, so a colour means the same in every file format written here.
@@ -11,6 +11,14 @@ public struct Colour: Hashable, Codable, Sendable {
         self.red = clamp(red)
         self.green = clamp(green)
         self.blue = clamp(blue)
+    }
+
+    public static let white = Colour(red: 1, green: 1, blue: 1), black = Colour(red: 0, green: 0, blue: 0)
+
+    /// Nil when macOS can't turn it into sRGB, as with a pattern.
+    public init?(_ colour: NSColor) {
+        guard let c = colour.usingColorSpace(.sRGB) else { return nil }
+        self.init(red: c.redComponent, green: c.greenComponent, blue: c.blueComponent)
     }
 
     /// Reads `#RGB` or `#RRGGBB`, with or without `#`.

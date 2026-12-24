@@ -32,13 +32,7 @@ final class RenameStore {
         message = nil
     }
 
-    func choose() {
-        NSApp.activate()
-        let panel = NSOpenPanel()
-        panel.allowsMultipleSelection = true
-        panel.canChooseDirectories = true
-        if panel.runModal() == .OK { add(panel.urls) }
-    }
+    func choose() { add(FileChooser.files(folders: true)) }
 
     func run() {
         // Again: the folder may have changed since the preview was made.
@@ -120,7 +114,7 @@ struct RenamerDrawer: View {
     // MARK: Modes
 
     private var modes: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: 5), spacing: 5) {
+        LazyVGrid(columns: .equal(5), spacing: 5) {
             ForEach(RenameRule.Mode.allCases, id: \.self) { mode in
                 ModeTile(mode: mode, isOn: store.rule.mode == mode) { store.rule.mode = mode }
             }

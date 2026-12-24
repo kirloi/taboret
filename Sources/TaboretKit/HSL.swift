@@ -57,6 +57,31 @@ public struct HSL: Equatable, Sendable {
     }
 }
 
+/// One of the three values, as a slider moves it.
+public enum HSLPart: String, CaseIterable, Sendable {
+    case hue = "Hue", saturation = "Saturation", lightness = "Lightness"
+
+    public var path: WritableKeyPath<HSL, Double> & Sendable {
+        switch self {
+        case .hue: \.hue
+        case .saturation: \.saturation
+        case .lightness: \.lightness
+        }
+    }
+
+    /// Where its slider ends.
+    public var top: Double { self == .hue ? 360 : 1 }
+
+    /// The colours along its slider, while the other two stay as they are. Hues are shown pure.
+    public func stops(_ value: HSL) -> [Colour] {
+        switch self {
+        case .hue: stride(from: 0.0, through: 360, by: 60).map { HSL(hue: $0, saturation: 1, lightness: 0.5).colour }
+        case .saturation: [0.0, 1].map { HSL(hue: value.hue, saturation: $0, lightness: value.lightness).colour }
+        case .lightness: [0.0, 0.25, 0.5, 0.75, 1].map { HSL(hue: value.hue, saturation: value.saturation, lightness: $0).colour }
+        }
+    }
+}
+
 /// How the board shows a colour, and reads it back when it is typed.
 public enum BoardField: String, CaseIterable, Sendable {
     case hex = "HEX", rgb = "RGB", cmyk = "CMYK", hsv = "HSV", hsl = "HSL"

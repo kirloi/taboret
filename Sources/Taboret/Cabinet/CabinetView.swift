@@ -15,12 +15,16 @@ enum Drawer: String, CaseIterable {
     }
 }
 
-/// In the menu bar the drawers are stacked; in the window they stand side by side.
 /// The whole app: quick colour tools, one drawer per tool with one open at a time, and the app's own buttons.
+/// In the menu bar the drawers are stacked; in the window they stand side by side.
 struct CabinetView: View {
     @Environment(Store.self) private var store
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var isWindow = false
+    @Bindable private var clips = ClipStore.shared
+    @Bindable private var manager = WindowManager.shared
+    @Bindable private var mouse = MouseStore.shared
+    @Bindable private var island = Island.shared
 
     var body: some View {
         VStack(spacing: 6) {
@@ -76,14 +80,10 @@ struct CabinetView: View {
     private var footer: some View {
         HStack(spacing: 2) {
             IconButton(title: "Settings", symbol: "gearshape") { Windows.showSettings() }
-            SwitchIcon(title: "Clipboard history", symbol: "list.clipboard", page: .clipboard,
-                       isOn: Binding(get: { ClipStore.shared.isOn }, set: { ClipStore.shared.isOn = $0 }))
-            SwitchIcon(title: "Window layouts", symbol: "macwindow.on.rectangle", page: .windows,
-                       isOn: Binding(get: { WindowManager.shared.isOn }, set: { WindowManager.shared.isOn = $0 }))
-            SwitchIcon(title: "Smooth scrolling", symbol: "computermouse", page: .mouse,
-                       isOn: Binding(get: { MouseStore.shared.isOn }, set: { MouseStore.shared.isOn = $0 }))
-            SwitchIcon(title: "Dynamic Island", symbol: Glyph.island, page: .island,
-                       isOn: Binding(get: { Island.shared.isOn }, set: { Island.shared.isOn = $0 }))
+            SwitchIcon(title: "Clipboard history", symbol: "list.clipboard", page: .clipboard, isOn: $clips.isOn)
+            SwitchIcon(title: "Window layouts", symbol: "macwindow.on.rectangle", page: .windows, isOn: $manager.isOn)
+            SwitchIcon(title: "Smooth scrolling", symbol: "computermouse", page: .mouse, isOn: $mouse.isOn)
+            SwitchIcon(title: "Dynamic Island", symbol: Glyph.island, page: .island, isOn: $island.isOn)
             Spacer()
             if isWindow {
                 IconButton(title: "Keep on top of other windows", symbol: "macwindow.on.rectangle.dashed", isOn: store.floats) { store.floats.toggle() }

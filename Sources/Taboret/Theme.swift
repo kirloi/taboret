@@ -48,22 +48,18 @@ struct Card<Content: View>: View {
 /// One of a few options in view; the chosen one is solid ink.
 struct Tile: View {
     let title: String
-    var symbol: String?
     let isOn: Bool
     let action: () -> Void
     @State private var hovers = false
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 6) {
-                if let symbol { Image(systemName: symbol) }
-                Text(title).lineLimit(1)
-            }
-            .font(.callout.weight(isOn ? .semibold : .regular))
-            .foregroundStyle(isOn ? Brand.onInk : Brand.ink)
-            .frame(maxWidth: .infinity, minHeight: 30)
-            .background(isOn ? Brand.ink : hovers ? Brand.tileHover : Brand.tile, in: .rect(cornerRadius: 8))
-            .contentShape(.rect)
+            Text(title).lineLimit(1)
+                .font(.callout.weight(isOn ? .semibold : .regular))
+                .foregroundStyle(isOn ? Brand.onInk : Brand.ink)
+                .frame(maxWidth: .infinity, minHeight: 30)
+                .background(isOn ? Brand.ink : hovers ? Brand.tileHover : Brand.tile, in: .rect(cornerRadius: 8))
+                .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .onHover { hovers = $0 }

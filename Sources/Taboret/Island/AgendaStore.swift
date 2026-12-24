@@ -70,11 +70,10 @@ final class AgendaStore {
 
     private func fetch(_ start: Date, _ end: Date) -> [AgendaEvent] {
         store.events(matching: store.predicateForEvents(withStart: start, end: end, calendars: nil)).map { event in
-            let c = event.calendar.color.usingColorSpace(.sRGB)
             // Every time an event repeats has the same identifier; the date tells them apart.
             return AgendaEvent(id: "\(event.calendarItemIdentifier)-\(event.startDate.timeIntervalSince1970)", title: event.title ?? "",
                                start: event.startDate, end: event.endDate, isAllDay: event.isAllDay,
-                               colour: c.map { Colour(red: $0.redComponent, green: $0.greenComponent, blue: $0.blueComponent) } ?? Colour(red: 0.5, green: 0.5, blue: 0.5))
+                               colour: Colour(event.calendar.color) ?? Colour(red: 0.5, green: 0.5, blue: 0.5))
         }
     }
 }

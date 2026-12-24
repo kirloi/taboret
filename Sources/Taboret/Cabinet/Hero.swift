@@ -31,8 +31,7 @@ struct HeroScheme: PreferenceKey {
 extension ColorScheme {
     /// The one whose text reads best over a colour.
     init(over colour: Colour) {
-        let white = Colour(red: 1, green: 1, blue: 1), black = Colour(red: 0, green: 0, blue: 0)
-        self = Contrast.ratio(white, colour) >= Contrast.ratio(black, colour) ? .dark : .light
+        self = Contrast.ratio(.white, colour) >= Contrast.ratio(.black, colour) ? .dark : .light
     }
 
     var ink: Color { self == .dark ? .white : .black }

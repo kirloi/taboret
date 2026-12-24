@@ -71,14 +71,8 @@ public struct Library: Codable, Equatable, Sendable {
 
     /// A missing file is an empty library. An unreadable one is set aside, never overwritten.
     public static func load(from url: URL) -> (library: Library, setAside: URL?) {
-        guard FileManager.default.fileExists(atPath: url.path) else { return (Library(), nil) }
-        if let data = try? Data(contentsOf: url), let library = try? JSONDecoder().decode(Library.self, from: data) {
-            return (library, nil)
-        }
-        let stamp = Int(Date().timeIntervalSince1970)
-        let aside = url.deletingPathExtension().appendingPathExtension("unreadable-\(stamp).json")
-        try? FileManager.default.moveItem(at: url, to: aside)
-        return (Library(), aside)
+        let file = SavedFile.load(Library.self, from: url)
+        return (file.value ?? Library(), file.setAside)
     }
 
     public func save(to url: URL) throws {

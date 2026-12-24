@@ -76,8 +76,7 @@ struct ColourBanner: View {
 
     var body: some View {
         let back = colour ?? Colour(red: 0.5, green: 0.5, blue: 0.5), scheme = colour.map { ColorScheme(over: $0) }
-        let plain = scheme == .dark ? Colour(red: 1, green: 1, blue: 1) : Colour(red: 0, green: 0, blue: 0)
-        let ratio = Contrast.ratio(text ?? plain, back)
+        let ratio = Contrast.ratio(text ?? (scheme == .dark ? .white : .black), back)
         Hero(scheme: scheme) { if let colour { Color(colour) } else { Brand.hero } } content: {
             HStack(alignment: .bottom, spacing: 0) {
                 VStack(alignment: .leading, spacing: 0) {

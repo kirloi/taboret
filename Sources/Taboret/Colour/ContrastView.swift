@@ -79,9 +79,9 @@ private struct PairColumn: View {
                     .disabled(fixed == nil)
                     .help(fixed.map { "Change it to #\($0.hex), which reaches \(goal == .aa ? "AA" : "AAA")" } ?? "Nothing to fix here")
             }
-            slider("Hue", \.hue, top: 360, stops: stride(from: 0.0, through: 360, by: 60).map { HSL(hue: $0, saturation: 1, lightness: 0.5) })
-            slider("Saturation", \.saturation, top: 1, stops: [0.0, 1].map { HSL(hue: hsl.hue, saturation: $0, lightness: hsl.lightness) })
-            slider("Lightness", \.lightness, top: 1, stops: [0.0, 0.25, 0.5, 0.75, 1].map { HSL(hue: hsl.hue, saturation: hsl.saturation, lightness: $0) })
+            ForEach(HSLPart.allCases, id: \.self) { part in
+                HSLSlider(name: "\(label) \(part.rawValue)", part: part, value: Binding(get: { hsl }, set: { hsl = $0; colour = $0.colour }), thumb: colour)
+            }
         }
         .onAppear(perform: follow)
         .onChange(of: colour) { follow() }
@@ -96,12 +96,5 @@ private struct PairColumn: View {
     private func follow() {
         typed = "#" + colour.hex
         if hsl.colour != colour { hsl = HSL(colour, keeping: hsl) }
-    }
-
-    private func slider(_ name: String, _ part: WritableKeyPath<HSL, Double>, top: Double, stops: [HSL]) -> some View {
-        GradientSlider(name: "\(label) \(name)", value: Binding(get: { hsl[keyPath: part] }, set: { new in
-            hsl[keyPath: part] = new
-            colour = hsl.colour
-        }), top: top, colours: stops.map(\.colour), thumb: colour)
     }
 }

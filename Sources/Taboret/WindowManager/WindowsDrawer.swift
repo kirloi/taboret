@@ -2,7 +2,7 @@ import SwiftUI
 import TaboretKit
 
 struct WindowsDrawer: View {
-    private let manager = WindowManager.shared
+    @Bindable private var manager = WindowManager.shared
     private let access = Accessibility.shared
     @Environment(Store.self) private var store
     /// The layout under the pointer, drawn large.
@@ -30,7 +30,7 @@ struct WindowsDrawer: View {
                 VStack(alignment: .leading, spacing: 2) {
                     HeroTitle(text: pointed.map { plan.name(of: $0) } ?? app?.localizedName ?? "No window yet", size: 28)
                     Text(pointed.map { plan[shortcut: $0]?.label ?? "No shortcut yet" } ?? (app == nil ? "Click a window first, then choose its place." : "is the one that moves. Choose its place."))
-                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        .explains()
                 }
                 Spacer(minLength: 0)
                 ScreenPicture(zone: { if case .zone(let id) = pointed { plan.zone(id) } else { nil } }(), icon: app?.icon)
@@ -42,7 +42,7 @@ struct WindowsDrawer: View {
         VStack(alignment: .leading, spacing: 10) {
             if !access.isGranted { AccessNote() }
             RivalNote(names: Rivals.open(Rivals.windows), job: "windows")
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: 4), spacing: 5) {
+            LazyVGrid(columns: .equal(4), spacing: 5) {
                 ForEach(manager.plan.zones) { zone in
                     ActionTile(action: .zone(zone.id), pointed: $pointed) { ZonePicture(zone: zone, colour: $0) }
                 }
@@ -58,7 +58,7 @@ struct WindowsDrawer: View {
     private var options: some View {
         VStack(alignment: .leading, spacing: 8) {
             SwitchRow(title: "Snap when dragged to an edge",
-                      isOn: Binding(get: { manager.snaps }, set: { manager.snaps = $0 }))
+                      isOn: $manager.snaps)
             HStack(spacing: 5) {
                 Text("Gap").font(.callout).frame(width: 40, alignment: .leading)
                 ForEach(WindowManager.gaps, id: \.self) { gap in

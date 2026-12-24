@@ -1,4 +1,5 @@
 import Carbon.HIToolbox
+import TaboretKit
 
 /// System-wide shortcuts. Carbon's hot keys need no Accessibility permission,
 /// because the app is told only about its own combinations.
@@ -9,12 +10,11 @@ enum HotKey {
     private static var installed = false
 
     /// Nil when another app already owns the combination. Keep the number to unregister.
-    @discardableResult
-    static func register(keyCode: Int, modifiers: Int, action: @escaping () -> Void) -> UInt32? {
+    static func register(_ shortcut: Shortcut, action: @escaping () -> Void) -> UInt32? {
         install()
         let id = next
         var ref: EventHotKeyRef?
-        let status = RegisterEventHotKey(UInt32(keyCode), UInt32(modifiers),
+        let status = RegisterEventHotKey(UInt32(shortcut.keyCode), UInt32(shortcut.modifiers),
                                          EventHotKeyID(signature: 0x5442_5254 /* TBRT */, id: id),
                                          GetApplicationEventTarget(), 0, &ref)
         guard status == noErr, let ref else { return nil }
@@ -39,5 +39,22 @@ enum HotKey {
             MainActor.assumeIsolated { HotKey.active[key.id]?.action() }
             return noErr
         }, 1, &spec, nil, nil)
+    }
+}
+
+/// The shortcuts of one tool, taken and let go together.
+@MainActor
+struct HotKeys<Action: Hashable> {
+    private var ids: [UInt32] = []
+
+    /// Replaces the ones held before, and returns those macOS refused because something else has them.
+    mutating func set(_ wanted: [(Action, Shortcut?)], perform: @escaping (Action) -> Void) -> Set<Action> {
+        ids.forEach(HotKey.unregister)
+        ids = []
+        var refused: Set<Action> = []
+        for case (let action, let shortcut?) in wanted {
+            if let id = HotKey.register(shortcut, action: { perform(action) }) { ids.append(id) } else { refused.insert(action) }
+        }
+        return refused
     }
 }

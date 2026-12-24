@@ -15,10 +15,7 @@ final class ClaudeWatch {
     func start() {
         guard timer == nil else { return }
         read()
-        let timer = Timer(timeInterval: 2, repeats: true) { _ in MainActor.assumeIsolated { ClaudeWatch.shared.read() } }
-        timer.tolerance = 0.5
-        RunLoop.main.add(timer, forMode: .common)
-        self.timer = timer
+        timer = .every(2) { ClaudeWatch.shared.read() }
     }
 
     func stop() {

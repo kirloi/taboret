@@ -7,8 +7,7 @@ enum ColourNames {
     private static let crayons: [(name: String, colour: Colour)] = {
         guard let list = NSColorList(named: "Crayons") else { return [] }
         return list.allKeys.compactMap { key in
-            guard let c = list.color(withKey: key)?.usingColorSpace(.sRGB) else { return nil }
-            return (key, Colour(red: c.redComponent, green: c.greenComponent, blue: c.blueComponent))
+            list.color(withKey: key).flatMap(Colour.init).map { (key, $0) }
         }
     }()
 

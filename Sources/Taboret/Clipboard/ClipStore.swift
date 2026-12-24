@@ -46,12 +46,7 @@ final class ClipStore {
         // What is already there was copied before the history was wanted.
         seen = NSPasteboard.general.changeCount
         // The count is free to read; the content is read only when it changes.
-        let timer = Timer(timeInterval: 0.5, repeats: true) { _ in
-            MainActor.assumeIsolated { ClipStore.shared.check() }
-        }
-        timer.tolerance = 0.2
-        RunLoop.main.add(timer, forMode: .common)
-        self.timer = timer
+        timer = .every(0.5) { ClipStore.shared.check() }
     }
 
     private func check() {
@@ -70,10 +65,7 @@ final class ClipStore {
                 return
             }
         }
-        var next = history
-        let dropped = next.add(read.clip)
-        history = next
-        removeFiles(of: dropped)
+        change { $0.add(read.clip) }
         Island.shared.show(.clip(read.clip.title, symbol: read.clip.symbol))
     }
 
@@ -97,38 +89,39 @@ final class ClipStore {
         }
         // Our own write is not a new copy; the clip just moves up.
         seen = pasteboard.changeCount
-        var next = history
         var used = clip
         used.date = Date()
-        next.add(used)
-        history = next
+        change { $0.add(used) }
     }
 
     func togglePin(_ clip: Clip) {
         guard let i = history.clips.firstIndex(where: { $0.id == clip.id }) else { return }
-        var next = history
-        next.clips[i].pinned.toggle()
-        let dropped = next.trim()
-        history = next
-        removeFiles(of: dropped)
+        change {
+            $0.clips[i].pinned.toggle()
+            return $0.trim()
+        }
     }
 
     func remove(_ clip: Clip) {
-        history.clips.removeAll { $0.id == clip.id }
-        removeFiles(of: [clip])
+        change {
+            $0.clips.removeAll { $0.id == clip.id }
+            return [clip]
+        }
     }
 
-    func clear() {
-        var next = history
-        let dropped = next.clear()
-        history = next
-        removeFiles(of: dropped)
-    }
+    func clear() { change { $0.clear() } }
 
     func setLimit(_ limit: Int) {
+        change {
+            $0.limit = limit
+            return $0.trim()
+        }
+    }
+
+    /// Saved once, however many steps `edit` takes. It returns the clips that went, whose images go too.
+    private func change(_ edit: (inout ClipHistory) -> [Clip]) {
         var next = history
-        next.limit = limit
-        let dropped = next.trim()
+        let dropped = edit(&next)
         history = next
         removeFiles(of: dropped)
     }

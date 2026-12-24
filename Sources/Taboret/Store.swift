@@ -8,7 +8,7 @@ final class Store {
     static let shared = Store()
 
     var library: Library { didSet { if library != oldValue { save() } } }
-    /// Shown as an alert by the main window.
+    /// Shown in the cabinet, in a banner.
     var problem: String?
     /// What the cabinet shows. Kept here, so it survives the panel closing while you pick.
     var openDrawer: Drawer? = .colour
@@ -109,8 +109,7 @@ final class Store {
 
     func showOnBoard(_ colour: Colour) {
         board = HSL(colour, keeping: board)
-        tool = .board
-        openDrawer = .colour
+        show(.board)
     }
 
     // MARK: Picking and copying
@@ -124,8 +123,7 @@ final class Store {
             // AppKit calls back on the main thread.
             MainActor.assumeIsolated {
                 self.sampler = nil
-                guard let c = picked?.usingColorSpace(.sRGB) else { return }
-                let colour = Colour(red: c.redComponent, green: c.greenComponent, blue: c.blueComponent)
+                guard let colour = picked.flatMap(Colour.init) else { return }
                 self.library.remember(colour)
                 if then == nil { self.chosen = colour }
                 if then == nil, let active = self.library.activePalette { self.add(colour, to: active) }
@@ -163,11 +161,9 @@ final class Store {
 
     func palette(_ id: Palette.ID) -> Palette? { library.palettes.first { $0.id == id } }
 
-    @discardableResult
-    func addPalette(_ palette: Palette = Palette(name: "New palette")) -> Palette.ID {
+    func addPalette(_ palette: Palette = Palette(name: "New palette")) {
         library.palettes.append(palette)
         open(.palette(palette.id))
-        return palette.id
     }
 
     /// Every edit goes through here: a locked palette refuses it, and the date follows.
@@ -206,21 +202,9 @@ final class Store {
 
     // MARK: Files
 
-    func importPalettes() {
-        NSApp.activate()
-        let panel = NSOpenPanel()
-        panel.allowsMultipleSelection = true
-        panel.allowedContentTypes = PaletteFile.allCases.compactMap { UTType(filenameExtension: $0.rawValue) }
-        if panel.runModal() == .OK { addPalettes(from: panel.urls) }
-    }
+    func importPalettes() { addPalettes(from: FileChooser.files(PaletteFile.allCases.compactMap { UTType(filenameExtension: $0.rawValue) })) }
 
-    func choosePicture() {
-        NSApp.activate()
-        let panel = NSOpenPanel()
-        panel.allowsMultipleSelection = true
-        panel.allowedContentTypes = [.image]
-        if panel.runModal() == .OK { addPalettes(from: panel.urls) }
-    }
+    func choosePicture() { addPalettes(from: FileChooser.files([.image])) }
 
     /// Palette files are read; pictures give their main colours.
     func addPalettes(from urls: [URL]) {
@@ -239,7 +223,7 @@ final class Store {
         if !failed.isEmpty { problem = failed.joined(separator: "\n") }
     }
 
-    @discardableResult
+    /// False when the picture can't be read.
     func addPalette(picture url: URL, name: String) -> Bool {
         // A small copy is enough for its colours, and quick even for a huge photo.
         guard let small = Picture.load(url, side: 256), let colours = ImagePalette.colours(of: small, count: 8), !colours.isEmpty else { return false }

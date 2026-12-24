@@ -54,7 +54,6 @@ public enum Contrast {
         }
         if let best { return best.colour }
         // Clipped chroma can stop short of pure black or white.
-        return [Colour(red: 0, green: 0, blue: 0), Colour(red: 1, green: 1, blue: 1)]
-            .first { ratio($0, background) >= level.rawValue }
+        return [Colour.black, .white].first { ratio($0, background) >= level.rawValue }
     }
 }

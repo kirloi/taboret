@@ -87,13 +87,8 @@ public struct ClipHistory: Codable, Equatable, Sendable {
 
     /// A missing file is an empty history. An unreadable one is set aside, never overwritten.
     public static func load(from url: URL) -> (history: ClipHistory, setAside: URL?) {
-        guard FileManager.default.fileExists(atPath: url.path) else { return (ClipHistory(), nil) }
-        if let data = try? Data(contentsOf: url), let history = try? JSONDecoder().decode(ClipHistory.self, from: data) {
-            return (history, nil)
-        }
-        let aside = url.deletingPathExtension().appendingPathExtension("unreadable-\(Int(Date().timeIntervalSince1970)).json")
-        try? FileManager.default.moveItem(at: url, to: aside)
-        return (ClipHistory(), aside)
+        let file = SavedFile.load(ClipHistory.self, from: url)
+        return (file.value ?? ClipHistory(), file.setAside)
     }
 
     /// Readable by this user only: the history can hold anything that was copied.

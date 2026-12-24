@@ -75,7 +75,7 @@ final class Shortcuts {
             WindowManager.shared.isRecording = isRecording
         }
     }
-    private var keys: [UInt32] = []
+    private var keys = HotKeys<AppAction>()
 
     subscript(_ action: AppAction) -> Shortcut? {
         get { book[action.rawValue, standard: action.standard] }
@@ -87,18 +87,7 @@ final class Shortcuts {
     }
 
     func update() {
-        keys.forEach(HotKey.unregister)
-        keys = []
-        refused = []
-        guard !isRecording else { return }
-        for action in AppAction.allCases {
-            guard let shortcut = self[action] else { continue }
-            if let key = HotKey.register(keyCode: shortcut.keyCode, modifiers: shortcut.modifiers, action: action.perform) {
-                keys.append(key)
-            } else {
-                refused.insert(action)
-            }
-        }
+        refused = keys.set(isRecording ? [] : AppAction.allCases.map { ($0, self[$0]) }) { $0.perform() }
     }
 
     /// The name of whatever else in Taboret has these keys. Nil when they are free.

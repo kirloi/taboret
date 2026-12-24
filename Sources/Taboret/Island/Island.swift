@@ -108,15 +108,10 @@ final class Island {
     }
 
     private func makePanel() {
-        let panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
-        panel.isOpaque = false
-        panel.backgroundColor = .clear
-        panel.hasShadow = false
-        panel.hidesOnDeactivate = false
+        // Above the menu bar, on every desktop.
+        let panel = NSPanel.overlay(level: NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.mainMenuWindow)) + 3),
+                                    on: [.canJoinAllSpaces, .stationary, .ignoresCycle])
         panel.becomesKeyOnlyIfNeeded = true
-        // Above the menu bar, on every desktop, but not over full screen apps.
-        panel.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.mainMenuWindow)) + 3)
-        panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
         panel.appearance = NSAppearance(named: .darkAqua)
         let host = ClickThroughHost(rootView: AnyView(IslandView().environment(Store.shared)))
         // The window is sized here, by hand.
