@@ -146,13 +146,14 @@ struct IconButton: View {
     let symbol: String
     var isOn = false
     var size: CGFloat = 28
+    var weight = Font.Weight.regular
     let action: () -> Void
     @State private var hovers = false
 
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: size * 0.52))
+                .font(.system(size: size * 0.52, weight: weight))
                 .foregroundStyle(isOn ? Brand.onInk : Brand.ink)
                 .frame(width: size + 6, height: size + 6)
                 .background(isOn ? Brand.ink : hovers ? Brand.tileHover : .clear, in: .circle)

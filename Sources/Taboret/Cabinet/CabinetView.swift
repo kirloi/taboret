@@ -1,8 +1,9 @@
 import SwiftUI
 import TaboretKit
 
+/// In the order they stand, which is also the order of the switches in the footer.
 enum Drawer: String, CaseIterable {
-    case colour = "Colour", clipboard = "Clipboard", windows = "Windows", renamer = "Renamer", sound = "Sound"
+    case clipboard = "Clipboard", windows = "Windows", colour = "Colour", renamer = "Renamer", sound = "Sound"
 
     var symbol: String {
         switch self {
@@ -15,7 +16,7 @@ enum Drawer: String, CaseIterable {
     }
 }
 
-/// The whole app: quick colour tools, one drawer per tool with one open at a time, and the app's own buttons.
+/// The whole app: one drawer per tool with one open at a time, and the app's own buttons.
 /// In the menu bar the drawers are stacked; in the window they stand side by side.
 struct CabinetView: View {
     @Environment(Store.self) private var store
@@ -29,7 +30,6 @@ struct CabinetView: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            quickTools
             if let problem = store.problem {
                 banner(problem) { Button("OK") { store.problem = nil } }
             }
@@ -64,25 +64,7 @@ struct CabinetView: View {
     private var width: CGFloat {
         guard isWindow else { return 420 }
         let count = CGFloat(Drawer.allCases.count), closed = DrawerView.closedWidth
-        return 24 + 6 * (count - 1) + closed * count + (store.openDrawer == nil ? 0 : DrawerView.openWidth - closed)
-    }
-
-    /// Shortcuts only: the way around the colour drawer is in its banner.
-    private var quickTools: some View {
-        HStack(spacing: 4) {
-            Button { store.show(.board) } label: {
-                Circle().fill(AngularGradient(colors: [.red, .yellow, .green, .cyan, .blue, .purple, .red], center: .center))
-                    .frame(width: 18, height: 18)
-                    .padding(8)
-                    .contentShape(.circle)
-            }
-            .buttonStyle(.plain)
-            .help("Colour board")
-            .accessibilityLabel("Colour board")
-            IconButton(title: Shortcuts.shared.tip("Pick a colour", .pick), symbol: "eyedropper") { store.pick() }
-            IconButton(title: "Contrast", symbol: "circle.lefthalf.filled") { store.show(.contrast) }
-            Spacer()
-        }
+        return 24 + 6 * (count - 1) + closed * count + (store.openDrawer == nil ? 0 : store.openWidth - closed)
     }
 
     /// The app's own buttons, with the tools that work by themselves: red while they are on.
@@ -124,7 +106,7 @@ struct DrawerView: View {
     let isOpen: Bool
     var standsUp = false
     let toggle: () -> Void
-    static let closedWidth: CGFloat = 66, openWidth: CGFloat = 420, standingHeight: CGFloat = 530, contentHeight: CGFloat = 470
+    static let closedWidth: CGFloat = 66, standingHeight: CGFloat = 530, contentHeight: CGFloat = 470
     @State private var hovers = false
     @State private var clearing = false
     /// Set by a hero that has a colour of its own, which runs up behind the title.
@@ -134,7 +116,7 @@ struct DrawerView: View {
         Group {
             if standsUp {
                 if isOpen {
-                    opened.frame(width: Self.openWidth, height: Self.standingHeight, alignment: .top)
+                    opened.frame(width: store.openWidth, height: Self.standingHeight, alignment: .top)
                         .overlay(alignment: .bottom) { bottomHandle(Brand.red) }
                 } else {
                     column

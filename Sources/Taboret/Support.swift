@@ -4,6 +4,10 @@ import UniformTypeIdentifiers
 
 // Small things that more than one tool needs.
 
+extension ClosedRange {
+    func clamp(_ value: Bound) -> Bound { Swift.min(Swift.max(value, lowerBound), upperBound) }
+}
+
 extension Timer {
     /// Repeats on the main thread, menus open or not, until it is invalidated. macOS may be late by a
     /// quarter of the time, so it can wake once for several timers.

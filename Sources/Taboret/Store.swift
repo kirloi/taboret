@@ -12,6 +12,11 @@ final class Store {
     var problem: String?
     /// What the cabinet shows. Kept here, so it survives the panel closing while you pick.
     var openDrawer: Drawer? = .colour
+    /// How wide the open drawer is in the window: what is left to it when the window is dragged wider.
+    var openWidth = widths.clamp(UserDefaults.standard.double(forKey: "openWidth")) {
+        didSet { UserDefaults.standard.set(openWidth, forKey: "openWidth") }
+    }
+    static let widths: ClosedRange<CGFloat> = 420...900
     var openSet: ColourSet?
     var chosen: Colour?
     /// What takes the place of the palettes in the colour drawer.

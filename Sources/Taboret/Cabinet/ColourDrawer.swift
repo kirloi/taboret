@@ -95,13 +95,13 @@ struct ColourBanner: View {
                 }
                 .foregroundStyle(text.map { Color($0) } ?? scheme?.ink ?? Brand.ink)
                 Spacer(minLength: 8)
-                IconButton(title: "Copy", symbol: "doc.on.doc", size: 22) {
+                IconButton(title: "Copy", symbol: "doc.on.doc", size: 28, weight: .semibold) {
                     guard let colour else { return }
                     store.library.remember(colour)
                     store.copy(colour)
                 }
                 .disabled(colour == nil)
-                IconButton(title: text == nil ? "Pick from the screen" : "Pick the background", symbol: "eyedropper", size: 22, action: pick)
+                IconButton(title: text == nil ? "Pick from the screen" : "Pick the background", symbol: "eyedropper", size: 28, weight: .semibold, action: pick)
                 addMenu.disabled(colour == nil)
             }
         }
@@ -119,7 +119,7 @@ struct ColourBanner: View {
                 }
             }
         } label: {
-            Image(systemName: "plus").font(.system(size: 12)).frame(width: 28, height: 28).contentShape(.circle)
+            Image(systemName: "plus").font(.system(size: 16, weight: .semibold)).frame(width: 34, height: 34).contentShape(.circle)
         }
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
@@ -135,14 +135,14 @@ struct ColourViews: View {
     var body: some View {
         HStack(spacing: 2) {
             button("Palettes", "swatchpalette", nil)
-            button("Colour board", "slider.horizontal.3", .board)
+            button("Colour board", "paintpalette", .board)
             button("Contrast", "circle.lefthalf.filled", .contrast)
             FormatMenu().frame(width: 92).controlSize(.small).padding(.leading, 6)
         }
     }
 
     private func button(_ title: String, _ symbol: String, _ tool: ColourTool?) -> some View {
-        IconButton(title: title, symbol: symbol, isOn: store.tool == tool, size: 20) { store.tool = tool }
+        IconButton(title: title, symbol: symbol, isOn: store.tool == tool, size: 26, weight: .semibold) { store.tool = tool }
             .accessibilityAddTraits(store.tool == tool ? .isSelected : [])
     }
 }

@@ -12,8 +12,8 @@ go to System Settings, Privacy & Security, and press **Open Anyway**.
 
 ## What it does
 
-A drawer for each tool: stacked in the menu bar, side by side in the window. The menu bar
-icon can be in colour or in black and white.
+A drawer for each tool: stacked in the menu bar, side by side in the window, which you
+can drag wider. The menu bar icon can be in colour or in black and white.
 
 ### Colour
 
