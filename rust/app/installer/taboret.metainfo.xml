@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- What a Linux software centre shows about the .deb: the name, the words and, through the launcher, the logo. -->
+<component type="desktop-application">
+  <id>io.github.kirloi.taboret</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <name>Taboret</name>
+  <summary>Colours, clipboard and file names, one drawer away</summary>
+  <developer id="io.github.kirloi">
+    <name>kirloi</name>
+  </developer>
+  <description>
+    <p>A little cabinet for designers. Pick colours and keep them in palettes, check their contrast, find what you copied earlier, and rename a whole folder in one go.</p>
+    <p>On Linux this is a first version, with the Colour, Clipboard and Renamer drawers.</p>
+  </description>
+  <launchable type="desktop-id">Taboret.desktop</launchable>
+  <url type="homepage">https://github.com/kirloi/taboret</url>
+  <url type="bugtracker">https://github.com/kirloi/taboret/issues</url>
+  <branding>
+    <color type="primary">#ff002b</color>
+  </branding>
+  <content_rating type="oars-1.1" />
+</component>

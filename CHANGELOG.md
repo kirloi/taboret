@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-27
+
+### Added
+- Taboret for Windows and Linux: a first version, with the Colour, Clipboard and Renamer drawers, in a tray panel or a window.
+- Its own loupe on Windows, which reads only the pixels around the pointer and only while you pick. On Linux the desktop’s own picker is used.
+- Installers for Windows and Linux with Taboret’s logo.
+
 ## [1.1.1] - 2026-12-24
 
 ### Changed

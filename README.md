@@ -6,12 +6,12 @@
 
 <p align="center">
   <strong>Your colours, one drawer away.</strong><br>
-  Colours, clipboard, windows, file names and sound, in one small Mac app for designers.
+  Colours, clipboard, windows, file names and sound, in one small app for designers.
 </p>
 
 <p align="center">
-  <a href="https://github.com/kirloi/taboret/releases/latest"><strong>Download Taboret for Mac</strong></a><br>
-  <sub>Free and open source. For Apple silicon, macOS 26 or later.</sub>
+  <a href="https://github.com/kirloi/taboret/releases/latest"><strong>Download Taboret for Mac, Windows or Linux</strong></a><br>
+  <sub>Free and open source. For macOS 26 or later on Apple silicon, Windows 10 or later, and Linux.</sub>
 </p>
 
 <p align="center">
@@ -79,22 +79,45 @@ It keeps out of the way of full screen apps.
 - **Turn on only what you want.** The clipboard, windows, scrolling and island start off.
 - **Light or dark.** With a menu bar icon in colour or in black and white.
 
+## On Windows and Linux
+
+This is a first version, with the Colour, Clipboard and Renamer drawers. It lives in the
+tray, near the clock, and picks a colour with Ctrl+Alt+Shift+P. The window layouts, the
+volume of each app and smooth scrolling are on the Mac only for now, and the Dynamic Island
+is a Mac thing.
+
+On Linux, some desktops (GNOME, for one) need an extension to show tray icons. Under Wayland,
+the shortcuts may not work in every app.
+
 ## Your work stays yours
 
-Everything stays on your Mac, with no account and no tracking. Taboret never records your
-screen: macOS’s own loupe picks the colours. What password managers mark as secret is never
-kept. It asks for a permission only when a tool needs it, and Settings has a switch to take each one back.
+Everything stays on your computer, with no account and no tracking. What password managers
+mark as secret is never kept.
+
+Taboret never records your screen. On a Mac and on Linux, the system’s own picker hands over
+only the colour you choose. Windows has none, so there Taboret reads the few pixels around the
+pointer, only while you pick, and keeps only the one you choose.
+
+On a Mac it asks for a permission only when a tool needs it, and Settings has a switch to take
+each one back.
 
 It goes online for one thing only, and only if you turn it on: asking GitHub once a day
 whether there’s a new version. [See what each permission is for](docs/TECHNICAL.md#permissions).
 
 ## Get started
 
+**On a Mac**
+
 1. [Download the latest version](https://github.com/kirloi/taboret/releases/latest), open
    it, and drag Taboret to the Applications folder.
 2. Open it. macOS will block it the first time, because the app isn’t signed with an
    Apple developer certificate. Press **Done**.
 3. Go to System Settings, Privacy & Security, and press **Open Anyway**.
+
+**On Windows**, download the `.exe` and open it. The app isn’t signed, so Windows warns you
+the first time: press **More info**, then **Run anyway**.
+
+**On Linux**, take the `.deb` for Debian and Ubuntu, or the `.AppImage` for other systems.
 
 Found a bug, or missing something? [Open an issue](https://github.com/kirloi/taboret/issues).
 

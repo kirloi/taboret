@@ -5,3 +5,5 @@ dist/
 *.xcuserstate
 # Design source, kept local.
 *.sketch
+rust/target/
+rust/app/gen/

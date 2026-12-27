@@ -1,0 +1,56 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Taboret",
+  "identifier": "io.github.kirloi.taboret",
+  "build": {
+    "frontendDist": "ui"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [],
+    "security": {
+      "csp": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' clip: http://clip.localhost; connect-src ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis",
+      "msi",
+      "deb",
+      "appimage"
+    ],
+    "publisher": "kirloi",
+    "category": "GraphicsAndDesign",
+    "shortDescription": "Colours, clipboard and file names, one drawer away",
+    "homepage": "https://github.com/kirloi/taboret",
+    "licenseFile": "../../LICENSE",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "wix": {
+        "bannerPath": "installer/msi-banner.bmp",
+        "dialogImagePath": "installer/msi-dialog.bmp"
+      },
+      "nsis": {
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
+        "headerImage": "installer/setup-header.bmp",
+        "uninstallerHeaderImage": "installer/setup-header.bmp",
+        "sidebarImage": "installer/setup-side.bmp",
+        "installerHooks": "installer/hooks.nsh"
+      }
+    },
+    "linux": {
+      "deb": {
+        "files": {
+          "/usr/share/metainfo/io.github.kirloi.taboret.metainfo.xml": "installer/taboret.metainfo.xml"
+        }
+      }
+    }
+  }
+}

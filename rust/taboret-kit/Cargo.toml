@@ -1,0 +1,27 @@
+[package]
+name = "taboret-kit"
+description = "Taboret's engine: colours, palettes and their files, clips and renaming. No window."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+image = { version = "0.25", default-features = false, features = ["bmp", "gif", "jpeg", "png", "tiff", "webp"] }
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+# Without exact numbers, a saved colour comes back as almost the same one.
+serde_json = { version = "1", features = ["float_roundtrip"] }
+sha2 = "0.10"
+thiserror = "2"
+unicode-normalization = "0.1"
+unicode-segmentation = "1"
+ureq = "3.6"
+uuid = { version = "1", features = ["serde", "v4"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem"] }

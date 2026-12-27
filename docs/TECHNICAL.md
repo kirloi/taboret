@@ -9,6 +9,16 @@ swift test
 scripts/build-app.sh   # dist/Taboret.app
 ```
 
+The Windows and Linux app is in `rust`. It needs Rust, and on Linux Tauri’s libraries (the list
+is in `.github/workflows/rust.yml`).
+
+```sh
+cd rust
+cargo test && (cd app && node --test "tests/*.test.js")
+cargo run -p taboret                                  # TABORET_DATA=<folder> keeps your own data out of it
+cd app && npx @tauri-apps/cli@2.13.1 build            # installers, in rust/target/release/bundle
+```
+
 ## Layout
 
 | Where | What |
@@ -17,6 +27,10 @@ scripts/build-app.sh   # dist/Taboret.app
 | `Sources/Taboret` | The app: menu bar panel, shortcuts, settings |
 | `Sources/Taboret/Cabinet` | The panel and the colour drawer |
 | `Sources/Taboret/Clipboard`, `WindowManager`, `Renamer`, `Sound`, `Mouse` | One tool each |
+| `rust/taboret-kit` | What `TaboretKit` does, for Windows and Linux. No interface; tested |
+| `rust/app/src` | The Windows and Linux app: tray, windows, loupe, clipboard, shortcuts |
+| `rust/app/ui` | Its drawers, in plain HTML and JavaScript |
+| `rust/app/installer` | The pictures of the installers, drawn by `scripts/make-installer-art.ps1` |
 
 ## The cabinet
 
@@ -139,6 +153,35 @@ What each one is for:
 - Claude Code keeps a status file per session. Its format isn’t documented and may change;
   a file that isn’t what is expected is ignored. Read every two seconds, only while on.
 - Events come from EventKit, which has every account the Mac’s Calendar has.
+
+## Windows and Linux
+
+- **One state, many windows.** `state.rs` holds everything. A change goes through `change`, which
+  saves only what it touched and sends every window the whole state again. The windows only draw it.
+- **The loupe on Windows** is a window that is never focused or clicked. While it is open, a mouse
+  hook takes the clicks, so the app underneath doesn’t see them, and a keyboard hook looks at Esc
+  and the arrows only. 11 by 11 pixels are read around the pointer. Both hooks go away with it.
+- **The clipboard on Windows** has a number that goes up with every copy, looked at twice a second.
+  The content is read only when it changed, and never while the history is off. What is marked
+  `ExcludeClipboardContentFromMonitorProcessing`, `Clipboard Viewer Ignore` or
+  `CanIncludeInClipboardHistory` = 0 is skipped. On Linux GTK says when something was copied, and
+  `x-kde-passwordManagerHint` is skipped.
+- **Wayland** shows the clipboard only to the app in front, so on Linux the app asks for X11
+  (XWayland). Set `GDK_BACKEND` to choose otherwise.
+- **The app in front** is known on Windows only, so formats by app and excluded apps are there only.
+- **The clipboard test** makes a window station of its own, with a clipboard of its own. The loupe’s
+  click test takes the mouse for a moment, so it is run by hand: `cargo test -- --ignored`.
+- Data is in `%APPDATA%\io.github.kirloi.taboret` or `~/.local/share/io.github.kirloi.taboret`.
+
+## A new version
+
+1. Change the number in `VERSION` and `rust/Cargo.toml`, run `cargo check` in `rust` so that
+   `Cargo.lock` follows, and give the changes a heading in `CHANGELOG.md`.
+2. Commit, tag `v<version>` and push both. GitHub makes the Windows and Linux installers and a
+   draft release with them.
+3. On the Mac that has the certificate, make the `.dmg` (`scripts/build-app.sh`, then
+   `scripts/make-dmg.sh`) and add it to the draft.
+4. Publish it. Not before every file is there: Taboret tells people about the newest one.
 
 ## Logo
 
