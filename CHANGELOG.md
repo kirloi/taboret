@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-28
+
+### Added
+- Taboret can install its new versions. Turn on Keep Taboret up to date in Settings, General: it looks once a day, and a new version goes in when you quit. Install and Restart does it at once. On Windows this is for the `.exe` setup, and on Linux for the `.AppImage`; the others open the download page.
+
+### Changed
+- The switch that told you about new versions is this one now. If you had it on, new versions are installed too.
+- This version still has to be installed by hand.
+
 ## [1.2.0] - 2026-12-27
 
 ### Added

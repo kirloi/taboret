@@ -76,7 +76,10 @@ fn main() {
         ])
         .build(tauri::generate_context!())
         .expect("Taboret couldn't start")
-        .run(|_, event| {
+        .run(|app, event| {
+            if matches!(event, RunEvent::Exit) {
+                updates::finish(app);
+            }
             // Without a window it is still in the tray. A code means someone chose to quit.
             if let RunEvent::ExitRequested { code: None, api, .. } = event {
                 api.prevent_exit();

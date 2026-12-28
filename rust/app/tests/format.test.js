@@ -1,13 +1,24 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { ago, firstFormats, inkOn, shortcutFrom } from '../ui/js/format.js';
+import { ago, firstFormats, inkOn, shortcutFrom, updateWords } from '../ui/js/format.js';
 
 test('text on a colour is the one that reads best', () => {
   assert.equal(inkOn({ red: 1, green: 1, blue: 1 }), 'black');
   assert.equal(inkOn({ red: 0, green: 0, blue: 0.5 }), 'white');
   // The Mac writes in black on this orange.
   assert.equal(inkOn({ red: 0xfb / 255, green: 0x54 / 255, blue: 0x2b / 255 }), 'black');
+});
+
+test('what is said about a new version', () => {
+  const said = (update, updates = true) => updateWords(update, { updates });
+  assert.equal(said({}), null);
+  assert.equal(said({ isChecking: true }), 'Asking GitHub…');
+  assert.equal(said({ available: '9.0.0' }), 'Taboret 9.0.0 is available.');
+  assert.equal(said({ available: '9.0.0', isChecking: true }), 'Downloading Taboret 9.0.0…');
+  assert.equal(said({ available: '9.0.0', isReady: true }), 'Taboret 9.0.0 is ready, and is installed when you quit.');
+  assert.equal(said({ available: '9.0.0', isReady: true }, false), 'Taboret 9.0.0 is ready.');
+  assert.equal(said({ available: '9.0.0', answer: 'It failed.' }), 'It failed.');
 });
 
 test('how long ago', () => {

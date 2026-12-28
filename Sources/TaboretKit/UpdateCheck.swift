@@ -5,7 +5,7 @@ public enum UpdateCheck {
     public static let page = URL(string: "https://github.com/kirloi/taboret/releases/latest")!
 
     /// Nil when nothing has been published yet.
-    public static func latest() async throws -> String? {
+    public static func latest() async throws -> Release? {
         var request = URLRequest(url: URL(string: "https://api.github.com/repos/kirloi/taboret/releases/latest")!, timeoutInterval: 20)
         // GitHub wants a name; the default one also tells the macOS version.
         request.setValue("Taboret", forHTTPHeaderField: "User-Agent")
@@ -15,10 +15,45 @@ public enum UpdateCheck {
         switch (response as? HTTPURLResponse)?.statusCode {
         case 404: return nil
         case 200:
-            guard let version = version(in: data) else { throw URLError(.cannotParseResponse) }
-            return version
+            guard let release = release(in: data) else { throw URLError(.cannotParseResponse) }
+            return release
         default: throw URLError(.badServerResponse)
         }
+    }
+
+    public struct Release: Sendable {
+        public let version: String
+        /// The disk image, when the release has one.
+        public let image: URL?
+        let size: Int
+    }
+
+    static func release(in answer: Data) -> Release? {
+        struct Answer: Decodable {
+            struct Asset: Decodable { let name: String, browser_download_url: String, size: Int }
+            let assets: [Asset]?
+        }
+        guard let version = version(in: answer), let found = try? JSONDecoder().decode(Answer.self, from: answer) else { return nil }
+        let file = found.assets?.first {
+            $0.name == "Taboret-\(version).dmg" && $0.browser_download_url.hasPrefix("https://github.com/kirloi/taboret/releases/download/")
+        }
+        return Release(version: version, image: file.flatMap { URL(string: $0.browser_download_url) }, size: file?.size ?? 0)
+    }
+
+    /// The disk image, whole, in the temporary folder.
+    public static func download(_ release: Release) async throws -> URL {
+        guard let address = release.image else { throw URLError(.badURL) }
+        var request = URLRequest(url: address, timeoutInterval: 60)
+        request.setValue("Taboret", forHTTPHeaderField: "User-Agent")
+        // Here GitHub does send elsewhere, to where it keeps the files.
+        let session = session(followsRedirects: true)
+        defer { session.finishTasksAndInvalidate() }
+        let (file, response) = try await session.download(for: request)
+        let size = try file.resourceValues(forKeys: [.fileSizeKey]).fileSize
+        guard (response as? HTTPURLResponse)?.statusCode == 200, size == release.size else { throw URLError(.badServerResponse) }
+        let image = FileManager.default.temporaryDirectory.appending(path: "Taboret-\(UUID().uuidString).dmg")
+        try FileManager.default.moveItem(at: file, to: image)
+        return image
     }
 
     /// Only digits and dots get through, because the text ends up on screen.
@@ -34,13 +69,13 @@ public enum UpdateCheck {
     }
 
     /// Nothing about the request is written to disk: no cache, cookies or stored passwords.
-    private static func session() -> URLSession {
+    private static func session(followsRedirects: Bool = false) -> URLSession {
         let settings = URLSessionConfiguration.ephemeral
         settings.urlCache = nil
         settings.httpCookieStorage = nil
         settings.urlCredentialStorage = nil
         settings.tlsMinimumSupportedProtocolVersion = .TLSv12
-        return URLSession(configuration: settings, delegate: NoRedirects(), delegateQueue: nil)
+        return URLSession(configuration: settings, delegate: followsRedirects ? nil : NoRedirects(), delegateQueue: nil)
     }
 }
 

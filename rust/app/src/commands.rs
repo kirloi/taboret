@@ -165,6 +165,7 @@ pub enum Act {
         on: bool,
     },
     CheckUpdates,
+    InstallUpdate,
     Download,
     Later,
     ChoosingKeys {
@@ -326,6 +327,12 @@ fn perform(app: &AppHandle, window: &WebviewWindow, act: Act) -> Result<(), Stri
             }
         }
         Act::CheckUpdates => updates::check(app),
+        Act::InstallUpdate => {
+            if updates::download(app) {
+                updates::open_again();
+                app.exit(0);
+            }
+        }
         Act::Download => {
             app.opener().open_url(update_check::PAGE, None::<&str>).map_err(text)?;
             change(app, |d| d.update.available = None);

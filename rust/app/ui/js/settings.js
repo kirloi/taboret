@@ -2,7 +2,7 @@
 
 import { act, app, ask } from './app.js';
 import { button, card, choices, h, hint, icon, iconButton, redraw, switchRow } from './dom.js';
-import { shortcutFrom } from './format.js';
+import { shortcutFrom, updateWords } from './format.js';
 
 const TITLES = { pick: 'Pick a colour', pickSeveral: 'Pick until Esc', board: 'Colour board', contrast: 'Contrast', history: 'Clipboard history', cabinet: 'Open Taboret', renamer: 'Renamer' };
 
@@ -37,10 +37,11 @@ export class Settings {
         this.login = await ask('starts_at_login');
         this.draw();
       }), hint('Starts in the tray, without opening the window.')),
-      card('Updates', 'update', switchRow('Tell me about new versions', settings.updates, (on) => act('tellUpdates', { on })),
-        hint('Asks GitHub once a day, and is the only time Taboret goes online. Nothing about you or your work is sent.'),
-        h('div', { className: 'row' }, h('span', { className: 'grow' }, update.available ? `Taboret ${update.available} is available.` : update.isChecking ? 'Asking GitHub…' : update.answer ?? `You have Taboret ${version}.`),
-          update.available ? button('Download…', () => act('download'), { title: 'Opens the download page in your browser' })
+      card('Updates', 'update', switchRow('Keep Taboret up to date', settings.updates, (on) => act('tellUpdates', { on })),
+        hint('Asks GitHub once a day, and installs a new version when you quit. Installed from a .msi or a .deb, Taboret only tells you. It is the only time it goes online, and nothing about you or your work is sent.'),
+        h('div', { className: 'row' }, h('span', { className: 'grow' }, updateWords(update, settings) ?? `You have Taboret ${version}.`),
+          update.available && update.canInstall ? button('Install and Restart', () => act('installUpdate'), { disabled: update.isChecking })
+            : update.available ? button('Download…', () => act('download'), { title: 'Opens the download page in your browser' })
             : button('Check Now', () => act('checkUpdates'), { disabled: update.isChecking }))),
       card('Privacy', 'shield', hint(app.state.knowsApps
         ? 'Taboret reads the screen only while you pick a colour: the few pixels around the pointer, and it keeps only the one you choose. The clipboard is read only while its history is on.'

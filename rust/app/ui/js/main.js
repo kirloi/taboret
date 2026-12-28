@@ -4,6 +4,7 @@ import { act, app, ask, label } from './app.js';
 import { ClipboardDrawer } from './clipboard.js';
 import { ColourDrawer } from './colour.js';
 import { button, h, icon, iconButton, menuKeys, redraw, strip } from './dom.js';
+import { updateWords } from './format.js';
 import { RenamerDrawer } from './renamer.js';
 import { Settings } from './settings.js';
 
@@ -66,8 +67,8 @@ function drawBar() {
 function drawBanners() {
   const { problem, update } = app.state;
   redraw($('banners'), problem && h('div', { className: 'banner' }, h('p', {}, problem), button('OK', () => act('dismiss'))),
-    update.available && h('div', { className: 'banner' }, h('p', {}, `Taboret ${update.available} is available.`), button('Later', () => act('later')),
-      button('Download…', () => act('download'), { title: 'Opens the download page in your browser' })));
+    update.available && h('div', { className: 'banner' }, h('p', {}, updateWords(update, app.state.settings)), button('Later', () => act('later')),
+      update.canInstall ? button('Install and Restart', () => act('installUpdate'), { disabled: update.isChecking }) : button('Download…', () => act('download'), { title: 'Opens the download page in your browser' })));
 }
 
 function use(state) {

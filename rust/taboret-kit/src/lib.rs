@@ -17,6 +17,7 @@ pub mod scale;
 pub mod shortcuts;
 pub mod text;
 pub mod update_check;
+pub mod update_install;
 pub mod vision;
 
 pub use colour::Colour;

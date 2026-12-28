@@ -84,8 +84,8 @@ problems and delete confirmations are shown inside it.
 What each one is for:
 
 - **Updates**: off until you turn it on in Settings, General. Then Taboret asks GitHub once a
-  day whether there is a new version, without saying anything about you, and shows a link. It
-  downloads nothing by itself. This is the only time it goes online.
+  day whether there is a new version, without saying anything about you, downloads it, and
+  installs it when you quit. This is the only time it goes online.
 - **Colours** are picked with the macOS loupe, so Taboret never sees your screen.
 - **The clipboard** is read only while its history is on. macOS may ask you to allow it.
   What password managers mark as secret is never kept, and you can exclude apps.
@@ -220,7 +220,16 @@ Developer ID is needed.
   name it gives is `Taboret`. Only digits and dots are taken from the answer.
 - A release is a tag `v<version>` equal to `VERSION`, with the disk image. Without one GitHub
   answers 404, which counts as having the latest.
-- Taboret opens the download page and stops there: it never replaces itself.
+- With the switch on, a new version is downloaded at once and put in as Taboret quits. **Install
+  and Restart** does it without the switch. Only files of this repository's releases are taken,
+  by the names the installers have now, so those names can't change.
+- Mac (`UpdateInstaller.swift`): the app is taken out of the disk image, checked (its identifier,
+  version and signature), and swapped with the one that is open. If the one that is open was
+  signed with a certificate, the new one must be signed with the same, which also keeps the
+  permissions. A release without a disk image, or a Taboret run from one, only gets the download page.
+- Windows and Linux (`update_install.rs`): the setup is run without windows, and an AppImage is
+  replaced by the new one. The `.msi` and the `.deb` belong to the system, so there Taboret only
+  shows the download page.
 
 ## Files
 

@@ -33,10 +33,14 @@ struct CabinetView: View {
             if let problem = store.problem {
                 banner(problem) { Button("OK") { store.problem = nil } }
             }
-            if let version = updates.available {
-                banner("Taboret \(version) is available.") {
+            if let news = updates.news {
+                banner(news) {
                     Button("Later") { updates.later() }
-                    Button("Download…") { updates.download() }.help("Opens the download page in your browser")
+                    if updates.canInstall {
+                        Button("Install and Restart") { updates.install() }.disabled(updates.isChecking)
+                    } else {
+                        Button("Download…") { updates.download() }.help("Opens the download page in your browser")
+                    }
                 }
             }
             if isWindow { HStack(spacing: 6) { drawers } } else { drawers }

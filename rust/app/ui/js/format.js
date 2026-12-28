@@ -14,6 +14,16 @@ export function ago(seconds) {
   return 'now';
 }
 
+/** What there is to say about a new version, or null when nobody asked yet. */
+export function updateWords({ available, isReady, isChecking, answer }, { updates }) {
+  if (available && isChecking) return `Downloading Taboret ${available}…`;
+  // A download that failed says so.
+  if (available && answer) return answer;
+  if (available && isReady) return `Taboret ${available} is ready${updates ? ', and is installed when you quit' : ''}.`;
+  if (available) return `Taboret ${available} is available.`;
+  return isChecking ? 'Asking GitHub…' : answer ?? null;
+}
+
 const NAMED = { ArrowLeft: 'Left', ArrowRight: 'Right', ArrowUp: 'Up', ArrowDown: 'Down' };
 const PLAIN = ['Space', 'Enter', 'Tab', 'Home', 'End', 'PageUp', 'PageDown', 'Insert', 'Delete', 'Backspace',
   'Minus', 'Equal', 'Comma', 'Period', 'Slash', 'Backslash', 'Semicolon', 'Quote', 'BracketLeft', 'BracketRight', 'Backquote'];

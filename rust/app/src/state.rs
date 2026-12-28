@@ -49,6 +49,11 @@ pub struct Data {
 #[serde(rename_all = "camelCase")]
 pub struct Update {
     pub available: Option<String>,
+    /// Without it there is only the download page.
+    pub can_install: bool,
+    /// On this computer, whole.
+    pub is_ready: bool,
+    /// Asking, or downloading.
     pub is_checking: bool,
     pub answer: Option<String>,
 }

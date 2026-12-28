@@ -102,7 +102,7 @@ On a Mac it asks for a permission only when a tool needs it, and Settings has a 
 each one back.
 
 It goes online for one thing only, and only if you turn it on: asking GitHub once a day
-whether there’s a new version. [See what each permission is for](docs/TECHNICAL.md#permissions).
+whether there’s a new version, and downloading it. [See what each permission is for](docs/TECHNICAL.md#permissions).
 
 ## Get started
 
