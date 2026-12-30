@@ -1,15 +1,15 @@
 name: Installers
 
-# A version tag builds the Windows and Linux installers and puts them in a draft release.
-# The Mac's disk image is added by hand, before it is published: it is signed with a
-# certificate that only the owner's Mac has, or macOS would forget the app's permissions.
+# A version tag builds the installers of every system and puts them in a draft release.
+# The Mac's app is signed without a certificate, so macOS asks for its permissions again at
+# every version. That is the owner's choice: nothing has to be made by hand on a Mac.
 # Taboret tells people about the newest published release, so it must have every file.
 # A change to how the installers are made builds them too, and publishes nothing.
 on:
   push:
     branches: ["**"]
     tags: ["v*"]
-    paths: [.github/workflows/release.yml, rust/app/tauri.conf.json, "rust/app/installer/**"]
+    paths: [.github/workflows/release.yml, rust/app/tauri.conf.json, "rust/app/installer/**", scripts/build-app.sh, scripts/make-dmg.sh, "assets/dmg/**"]
 
 permissions:
   contents: read
@@ -57,9 +57,22 @@ jobs:
             rust/target/release/bundle/deb/*.deb
             rust/target/release/bundle/appimage/*.AppImage
 
+  mac:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: scripts/build-app.sh
+      - run: scripts/make-dmg.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: installers-mac
+          if-no-files-found: error
+          path: dist/*.dmg
+
   draft:
     if: github.ref_type == 'tag'
-    needs: [build]
+    needs: [build, mac]
     runs-on: ubuntu-latest
     permissions:
       contents: write

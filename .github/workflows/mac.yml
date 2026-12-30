@@ -1,6 +1,6 @@
 name: Mac
 
-# The disk image is still made on the owner's Mac. This only builds the app and runs its tests.
+# Builds the app and runs its tests. The disk image is made in release.yml.
 on:
   push:
     paths: [Sources/**, Tests/**, Package.swift, .github/workflows/mac.yml]

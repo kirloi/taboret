@@ -187,11 +187,9 @@ What each one is for:
 
 1. Change the number in `VERSION` and `rust/Cargo.toml`, run `cargo check` in `rust` so that
    `Cargo.lock` follows, and give the changes a heading in `CHANGELOG.md`.
-2. Commit, tag `v<version>` and push both. GitHub makes the Windows and Linux installers and a
-   draft release with them.
-3. On the Mac that has the certificate, make the `.dmg` (`scripts/build-app.sh`, then
-   `scripts/make-dmg.sh`) and add it to the draft.
-4. Publish it. Not before every file is there: Taboret tells people about the newest one.
+2. Commit, tag `v<version>` and push both. GitHub makes the installers of every system and a
+   draft release with them. When it has no Mac free, that part stops after 15 minutes: run it again.
+3. Publish it. Not before every file is there: Taboret tells people about the newest one.
 
 ## Logo
 
@@ -200,6 +198,9 @@ What each one is for:
 `scripts/make-icon.sh` draws the icon from the first.
 
 ## Signing
+
+Releases are built on GitHub without a certificate, so macOS asks for the permissions again at
+every version. The rest of this is for the builds you make on your own Mac.
 
 macOS ties permissions to the signature. Without a certificate every build looks like a new
 app, and Accessibility has to be given again. A certificate of your own, free, fixes that on
