@@ -4004,7 +4004,7 @@ dependencies = [
 
 [[package]]
 name = "taboret"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "arboard",
  "ashpd",
@@ -4025,7 +4025,7 @@ dependencies = [
 
 [[package]]
 name = "taboret-kit"
-version = "1.3.0"
+version = "1.4.0"
 dependencies = [
  "chrono",
  "image",

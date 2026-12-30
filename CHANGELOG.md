@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-30
+
 ### Added
 - Window layouts on Windows. Put a window in its place with a click, a shortcut, or by dragging it to an edge. Start with five layouts, or draw your own. They are off until you turn them on.
 - Taboret can stop Windows from snapping at the edges, so that only your layouts answer. It is only while Taboret is open: your choice in Windows’ settings doesn’t change.
