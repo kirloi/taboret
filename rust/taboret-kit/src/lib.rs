@@ -19,6 +19,7 @@ pub mod text;
 pub mod update_check;
 pub mod update_install;
 pub mod vision;
+pub mod window_zone;
 
 pub use colour::Colour;
 pub use format::ColourFormat;

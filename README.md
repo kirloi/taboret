@@ -81,10 +81,13 @@ It keeps out of the way of full screen apps.
 
 ## On Windows and Linux
 
-This is a first version, with the Colour, Clipboard and Renamer drawers. It lives in the
-tray, near the clock, and picks a colour with Ctrl+Alt+Shift+P. The window layouts, the
-volume of each app and smooth scrolling are on the Mac only for now, and the Dynamic Island
-is a Mac thing.
+It has the Colour, Clipboard and Renamer drawers, and on Windows the window layouts too. It
+lives in the tray, near the clock, and picks a colour with Ctrl+Alt+Shift+P. The volume of
+each app and smooth scrolling are on the Mac only for now, and the Dynamic Island is a Mac
+thing.
+
+On Windows, Taboret can stop the system’s own snapping at the edges while it is open, so that
+your layouts take its place. Programs that run as administrator can’t be moved.
 
 On Linux, some desktops (GNOME, for one) need an extension to show tray icons. Under Wayland,
 the shortcuts may not work in every app.

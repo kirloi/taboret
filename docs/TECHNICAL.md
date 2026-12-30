@@ -169,6 +169,16 @@ What each one is for:
 - **Wayland** shows the clipboard only to the app in front, so on Linux the app asks for X11
   (XWayland). Set `GDK_BACKEND` to choose otherwise.
 - **The app in front** is known on Windows only, so formats by app and excluded apps are there only.
+- **Window layouts** are on Windows only: under Wayland no app can move another’s windows. The sums
+  are in `window_zone.rs` and the rest in `layouts.rs`. Windows says when a window starts and stops
+  being moved (`SetWinEventHook`), so neither the mouse nor the keys are watched.
+- Windows counts a few invisible pixels around each window. Places are set by what is seen
+  (`DWMWA_EXTENDED_FRAME_BOUNDS`), or neighbours would never meet.
+- The edges are those of the screen without its taskbar, where Windows can stop the pointer.
+- **Snap**: only `SPI_SETDOCKMOVING` is turned off. Turning all of it off (`SPI_SETWINARRANGING`)
+  would also stop a maximised window from being dragged down. It isn’t saved in the user’s profile,
+  so it comes back at sign-in even if Taboret ends badly. While Snap is on, Taboret leaves dragging to it.
+- Win and an arrow can’t be a shortcut here: Windows keeps those keys even with Snap off.
 - **The clipboard test** makes a window station of its own, with a clipboard of its own. The loupe’s
   click test takes the mouse for a moment, so it is run by hand: `cargo test -- --ignored`.
 - Data is in `%APPDATA%\io.github.kirloi.taboret` or `~/.local/share/io.github.kirloi.taboret`.

@@ -8,6 +8,7 @@ use taboret_kit::clip::{Clip, History, Kind};
 use taboret_kit::library::{Library, Palette, Swatch};
 use taboret_kit::rename::{self, Item, Pair, Rule};
 use taboret_kit::shortcuts::ShortcutBook;
+use taboret_kit::window_zone::{GAPS, WindowPlan, WindowZone};
 use taboret_kit::{Colour, ColourFormat, saved_file};
 use tauri::{AppHandle, Emitter, Manager};
 
@@ -29,6 +30,27 @@ pub struct Settings {
     pub updates: bool,
     pub last_check: f64,
     pub shortcuts: ShortcutBook,
+    pub windows: Windows,
+}
+
+/// How windows are put in their places.
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Windows {
+    /// Off until asked for: no shortcuts taken, no window watched.
+    pub on: bool,
+    /// Whether dragging a window to an edge gives it a place.
+    pub drags: bool,
+    /// Windows doesn't snap at the edges while Taboret is open.
+    pub takes_over: bool,
+    pub gap: i32,
+    pub plan: WindowPlan,
+}
+
+impl Default for Windows {
+    fn default() -> Self {
+        Self { on: false, drags: true, takes_over: false, gap: 0, plan: WindowPlan::default() }
+    }
 }
 
 #[derive(Default)]
@@ -155,7 +177,14 @@ impl Store {
             .map(|(what, p)| format!("{what} couldn’t be read. The file was kept as {}.", p.display()))
             .collect();
         let problem = (!lines.is_empty()).then(|| lines.join("\n"));
-        let settings = settings.unwrap_or_default();
+        let mut settings = settings.unwrap_or_default();
+        // A file changed by hand can say anything.
+        if !settings.windows.plan.is_valid() {
+            settings.windows.plan = WindowPlan::default();
+        }
+        if !GAPS.contains(&settings.windows.gap) {
+            settings.windows.gap = 0;
+        }
         Self { data: Mutex::new(Data { library, history, settings, problem, ..Data::default() }), folder }
     }
 
@@ -305,6 +334,7 @@ struct ShownRenaming {
 #[derive(Clone, Serialize)]
 struct ShownKeys {
     action: Action,
+    title: String,
     keys: Option<String>,
     refused: bool,
 }
@@ -331,6 +361,11 @@ pub struct Snapshot {
     version: &'static str,
     /// Whether the system says which app is in front.
     knows_apps: bool,
+    /// Whether Taboret can move the windows of other apps here.
+    knows_windows: bool,
+    /// Ready-made layouts that can still be added.
+    other_layouts: Vec<WindowZone>,
+    gaps: [i32; 4],
 }
 
 pub fn snapshot(app: &AppHandle) -> Snapshot {
@@ -377,17 +412,22 @@ pub fn snapshot(app: &AppHandle) -> Snapshot {
             message: renaming.message.clone(),
         },
         settings: data.settings.clone(),
-        shortcuts: Action::ALL
+        shortcuts: Action::all(&data.settings)
+            .into_iter()
             .map(|action| ShownKeys {
-                action,
+                title: action.title(&data.settings),
                 keys: action.keys(&data.settings.shortcuts),
                 refused: data.refused.contains(&action),
+                action,
             })
-            .into(),
+            .collect(),
         problem: data.problem.clone(),
         update: data.update.clone(),
         version: env!("CARGO_PKG_VERSION"),
         knows_apps: cfg!(windows),
+        knows_windows: cfg!(windows),
+        other_layouts: data.settings.windows.plan.others(),
+        gaps: GAPS,
     }
 }
 

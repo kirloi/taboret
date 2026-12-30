@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { ago, firstFormats, inkOn, shortcutFrom, updateWords } from '../ui/js/format.js';
+import { ago, cellsBetween, cellsBox, cellsWords, firstFormats, inkOn, shortcutFrom, updateWords } from '../ui/js/format.js';
 
 test('text on a colour is the one that reads best', () => {
   assert.equal(inkOn({ red: 1, green: 1, blue: 1 }), 'black');
@@ -39,4 +39,11 @@ test('three formats at first, the one being copied before the others', () => {
   const formats = ['hex', 'rgb', 'hsl', 'oklch'].map((id) => ({ id }));
   assert.deepEqual(firstFormats(formats, 'hex'), [0, 1, 2]);
   assert.deepEqual(firstFormats(formats, 'oklch'), [3, 0, 1]);
+});
+
+test('a layout is drawn from one corner to the other, whichever comes first', () => {
+  assert.deepEqual(cellsBetween([8.5 / 12, 5.5 / 6], [4.5 / 12, 2.5 / 6]), { column: 4, row: 2, width: 5, height: 4 });
+  assert.deepEqual(cellsBetween([-3, -1], [9, 9]), { column: 0, row: 0, width: 12, height: 6 });
+  assert.deepEqual(cellsBox({ column: 6, row: 0, width: 6, height: 3 }), { left: '50%', top: '0%', width: '50%', height: '50%' });
+  assert.match(cellsWords({ cells: { column: 0, row: 0, width: 4, height: 6 } }), /^33% wide, 100% high/);
 });

@@ -15,4 +15,9 @@ impl ShortcutBook {
     pub fn set(&mut self, action: &str, keys: Option<String>) {
         self.0.insert(action.into(), keys);
     }
+
+    /// For an action that is gone. One of the same name starts with its first keys.
+    pub fn forget(&mut self, action: &str) {
+        self.0.remove(action);
+    }
 }

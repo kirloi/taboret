@@ -4,6 +4,7 @@
 
 mod clipboard;
 mod commands;
+mod layouts;
 mod loupe;
 mod picking;
 mod shortcuts;
@@ -47,6 +48,7 @@ fn main() {
             app.manage(state::Store::open(folder(app)?));
             windows::make_tray(app)?;
             shortcuts::update(app, false);
+            layouts::update(app);
             clipboard::start(app);
             updates::watch(app);
             if !std::env::args().any(|a| a == QUIET) {
@@ -73,11 +75,13 @@ fn main() {
             commands::set_shortcut,
             commands::starts_at_login,
             commands::fit,
+            commands::windows_now,
         ])
         .build(tauri::generate_context!())
         .expect("Taboret couldn't start")
         .run(|app, event| {
             if matches!(event, RunEvent::Exit) {
+                layouts::stop();
                 updates::finish(app);
             }
             // Without a window it is still in the tray. A code means someone chose to quit.

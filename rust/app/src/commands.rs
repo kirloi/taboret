@@ -10,6 +10,7 @@ use taboret_kit::palette_file::{self, PaletteFile};
 use taboret_kit::rename::Rule;
 use taboret_kit::scale::{self, Sort};
 use taboret_kit::vision::Vision;
+use taboret_kit::window_zone::{GAPS, ScreenEdge, WindowZone};
 use taboret_kit::{Colour, ColourFormat, contrast as grades, names, picture, update_check};
 use tauri::async_runtime::spawn_blocking;
 use tauri::http::{Response, StatusCode, header};
@@ -21,7 +22,7 @@ use tauri_plugin_opener::OpenerExt;
 use crate::shortcuts::Action;
 use crate::state::{self, Shown, ShownClip, ShownSwatch, Snapshot, change, change_clips, problem, store};
 use crate::system::App;
-use crate::{clipboard, picking, shortcuts, updates, windows};
+use crate::{clipboard, layouts, picking, shortcuts, updates, windows};
 
 fn text(error: impl std::fmt::Display) -> String {
     error.to_string()
@@ -150,6 +151,36 @@ pub enum Act {
     ClearFiles,
     Rename,
     UndoRename,
+    // Windows.
+    ManageWindows {
+        on: bool,
+    },
+    PlaceByDragging {
+        on: bool,
+    },
+    ReplaceSnap {
+        on: bool,
+    },
+    SetGap {
+        gap: i32,
+    },
+    /// A ready-made one, or a new one to draw on.
+    AddLayout {
+        ready: Option<String>,
+    },
+    ChangeLayout {
+        zone: WindowZone,
+    },
+    DeleteLayout {
+        zone: String,
+    },
+    SetEdge {
+        edge: ScreenEdge,
+        zone: Option<String>,
+    },
+    MoveWindow {
+        action: Action,
+    },
     // The app.
     Dismiss,
     SetTheme {
@@ -172,7 +203,9 @@ pub enum Act {
         on: bool,
     },
     OpenWindow,
-    OpenSettings,
+    OpenSettings {
+        page: Option<String>,
+    },
     Quit,
 }
 
@@ -307,6 +340,35 @@ fn perform(app: &AppHandle, window: &WebviewWindow, act: Act) -> Result<(), Stri
         Act::ClearFiles => change(app, |d| d.rename.clear()),
         Act::Rename => change(app, |d| d.rename.run())?,
         Act::UndoRename => change(app, |d| d.rename.undo())?,
+        Act::ManageWindows { on } => {
+            change(app, |d| d.settings.windows.on = on);
+            layouts::update(app);
+            shortcuts::update(app, false);
+        }
+        Act::PlaceByDragging { on } => change(app, |d| d.settings.windows.drags = on),
+        Act::ReplaceSnap { on } => {
+            change(app, |d| d.settings.windows.takes_over = on);
+            layouts::update(app);
+        }
+        Act::SetGap { gap } if GAPS.contains(&gap) => change(app, |d| d.settings.windows.gap = gap),
+        Act::SetGap { .. } => {}
+        Act::AddLayout { ready } => {
+            change(app, |d| d.settings.windows.plan.add(ready.as_deref()));
+            // A ready-made one can come with keys.
+            shortcuts::update(app, false);
+        }
+        Act::ChangeLayout { zone } => {
+            change(app, |d| d.settings.windows.plan.change(zone));
+        }
+        Act::DeleteLayout { zone } => {
+            change(app, |d| {
+                d.settings.windows.plan.remove(&zone);
+                d.settings.shortcuts.forget(&String::from(Action::Zone(zone)));
+            });
+            shortcuts::update(app, false);
+        }
+        Act::SetEdge { edge, zone } => change(app, |d| d.settings.windows.plan.set_edge(edge, zone)),
+        Act::MoveWindow { action } => layouts::perform(app, &action)?,
         Act::Dismiss => change(app, |d| d.problem = None),
         Act::SetTheme { theme } => {
             change(app, |d| d.settings.theme = theme);
@@ -341,7 +403,7 @@ fn perform(app: &AppHandle, window: &WebviewWindow, act: Act) -> Result<(), Stri
         Act::Later => change(app, |d| d.update.available = None),
         Act::ChoosingKeys { on } => shortcuts::update(app, on),
         Act::OpenWindow => windows::show(app),
-        Act::OpenSettings => windows::show_settings(app),
+        Act::OpenSettings { page } => windows::show_settings(app, page),
         Act::Quit => app.exit(0),
     }
     Ok(())
@@ -631,6 +693,22 @@ pub fn clip_picture(app: &AppHandle, path: &str) -> Response<Vec<u8>> {
     let answer = Response::builder().header(header::CONTENT_TYPE, "image/png");
     let answer = if drawn { answer } else { answer.status(StatusCode::NOT_FOUND) };
     answer.body(png).unwrap_or_default()
+}
+
+// Windows.
+
+/// What only the system knows, asked again whenever the drawer is looked at.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WindowsNow {
+    /// The app whose window would move.
+    app: Option<String>,
+    snap_is_on: bool,
+}
+
+#[tauri::command]
+pub async fn windows_now() -> WindowsNow {
+    WindowsNow { app: layouts::app_in_use(), snap_is_on: layouts::snap_is_on() }
 }
 
 // The app.

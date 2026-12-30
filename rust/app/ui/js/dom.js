@@ -57,8 +57,8 @@ export function button(title, onclick, props = {}, symbol) {
 }
 
 /** Every option in view, one click each. */
-export function choices(label, options, current, choose, columns = options.length) {
-  return h('div', { className: 'choices', role: 'radiogroup', 'aria-label': label, css: { '--columns': columns } },
+export function choices(label, options, current, choose, columns = options.length, className = '') {
+  return h('div', { className: `choices ${className}`, role: 'radiogroup', 'aria-label': label, css: { '--columns': columns } },
     options.map(([value, title]) => h('button', { type: 'button', className: 'choice', role: 'radio', 'aria-checked': String(value === current),
       data: { key: `${label} ${value}` }, onclick: () => choose(value) }, title)));
 }

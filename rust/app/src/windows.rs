@@ -19,6 +19,8 @@ pub const PANEL: &str = "panel";
 pub const MAIN: &str = "main";
 pub const SETTINGS: &str = "settings";
 const PANEL_WIDTH: f64 = 420.0;
+/// The width of the Windows drawer, closed. There is none on Linux.
+const MORE: f64 = if cfg!(windows) { 72.0 } else { 0.0 };
 
 #[derive(Default)]
 pub struct Places {
@@ -68,8 +70,8 @@ fn window(app: &AppHandle, label: &str) -> Option<(WebviewWindow, bool)> {
         SETTINGS => builder.title("Taboret settings").inner_size(660.0, 640.0).min_inner_size(620.0, 420.0),
         _ => builder
             .title("Taboret")
-            .inner_size(620.0, 610.0)
-            .min_inner_size(588.0, 594.0)
+            .inner_size(620.0 + MORE, 610.0)
+            .min_inner_size(588.0 + MORE, 594.0)
             .always_on_top(store(app).data().settings.on_top),
     };
     #[cfg(debug_assertions)]
@@ -104,8 +106,19 @@ pub fn show(app: &AppHandle) {
     bring(app, MAIN);
 }
 
-pub fn show_settings(app: &AppHandle) {
+/// At a page, or where they were.
+pub fn show_settings(app: &AppHandle, page: Option<String>) {
     hide_panel(app);
+    if let Some(page) = page {
+        if app.get_webview_window(SETTINGS).is_none() {
+            let handle = app.clone();
+            app.once("ready", move |_| {
+                let _ = handle.emit_to(SETTINGS, "page", page);
+            });
+        } else {
+            let _ = app.emit_to(SETTINGS, "page", page);
+        }
+    }
     bring(app, SETTINGS);
 }
 
@@ -254,7 +267,7 @@ pub fn make_tray(app: &AppHandle) -> tauri::Result<()> {
             "open" => show(app),
             "pick" => picking::start(app, false),
             "clipboard" => show_at(app, "clipboard"),
-            "settings" => show_settings(app),
+            "settings" => show_settings(app, None),
             _ => app.exit(0),
         })
         .on_tray_icon_event(|tray, event| {

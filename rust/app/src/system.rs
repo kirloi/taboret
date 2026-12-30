@@ -59,6 +59,11 @@ mod windows {
         Some(app)
     }
 
+    /// The program a window belongs to.
+    pub fn app_of(process: u32) -> Option<App> {
+        app_at(&program(process)?)
+    }
+
     fn program(process: u32) -> Option<PathBuf> {
         let mut path = [0u16; 1024];
         let mut length = path.len() as u32;
